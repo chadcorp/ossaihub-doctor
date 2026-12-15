@@ -2,6 +2,8 @@
 
 ## 0.1.1 (2026-12-15)
 
+**New name:** the tool is now called **OSSAIHub - Repo Doctor**. The npm package and command (`npx ossaihub-doctor`), the GitHub Action (`chadcorp/ossaihub-doctor@v0`), the pre-commit hook id and the `.ossaihub-doctor.json` config file keep their names, so nothing you've set up changes. The new name shows in the terminal header, `--help`, Markdown and SARIF reports, and the README badge.
+
 An audit release: the tool was run on the source of 40 popular AI packages and on a content site, and every kind of false alarm found there was fixed.
 
 **Fewer false alarms**

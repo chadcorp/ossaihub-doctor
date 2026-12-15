@@ -1,6 +1,8 @@
 // Small helpers shared by the engine and the reporters. No dependencies.
 
 export const SITE = 'https://ossaihub.com';
+// The product's name. The npm package and the command stay `ossaihub-doctor`.
+export const PRODUCT = 'OSSAIHub - Repo Doctor';
 export const DOCTOR_URL = `${SITE}/doctor/`;
 
 export const SEVERITIES = ['critical', 'error', 'warn', 'info'];

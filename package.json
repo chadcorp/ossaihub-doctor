@@ -1,7 +1,7 @@
 {
   "name": "ossaihub-doctor",
   "version": "0.1.1",
-  "description": "One-command checkup for AI projects: finds retired model IDs, removed AI library APIs, leaked keys, compromised packages and telemetry, then fixes what it can. Offline, zero dependencies.",
+  "description": "OSSAIHub - Repo Doctor, a one-command checkup for AI projects. Finds retired model IDs, removed AI library APIs, leaked keys, compromised packages and telemetry, then fixes what it can. Offline, zero dependencies.",
   "type": "module",
   "bin": {
     "ossaihub-doctor": "bin/ossaihub-doctor.js"
@@ -41,7 +41,8 @@
     "security",
     "supply-chain",
     "cli",
-    "doctor"
+    "doctor",
+    "repo-doctor"
   ],
   "homepage": "https://ossaihub.com/doctor/",
   "repository": {

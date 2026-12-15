@@ -65,7 +65,7 @@ test('--sarif output follows SARIF 2.1.0 shape', async () => {
 
 test('--markdown renders a table', async () => {
   const { out } = await run(['--as-of', '2026-12-14', '--markdown', DEMO], here);
-  assert.match(out, /^## 🩺 ossaihub-doctor: \d+\/100/);
+  assert.match(out, /^## 🩺 OSSAIHub - Repo Doctor: \d+\/100/);
   assert.ok(out.includes('| Severity | Problem | Where | Fix |'));
 });
 
@@ -168,7 +168,7 @@ test('--explain, --rules, --badge, --help and bad options', async () => {
   r = await run(['--rules', '--no-color'], here);
   assert.ok(r.out.includes('Model shutdowns') && r.out.includes('litellm-compromised-release'));
   r = await run(['--badge', DEMO], here);
-  assert.match(r.out, /img\.shields\.io\/badge\/ossaihub_doctor-\d+%2F100-/);
+  assert.match(r.out, /img\.shields\.io\/badge\/OSSAIHub_--_Repo_Doctor-\d+%2F100-/);
   r = await run(['--help'], here);
   assert.equal(r.code, 0);
   r = await run(['--nope'], here);

@@ -1,4 +1,4 @@
-// Render real ossaihub-doctor output on examples/rotting-ai-app as an SVG "terminal screenshot".
+// Render real Repo Doctor output on examples/rotting-ai-app as an SVG "terminal screenshot".
 // Usage: node scripts/render-demo.js [--full] > docs/demo.svg
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -91,7 +91,7 @@ lines.forEach((line, i) => {
   }
 });
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="ossaihub-doctor terminal output on a demo AI app">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="OSSAIHub - Repo Doctor terminal output on a demo AI app">
 <style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:14px}</style>
 <rect width="${W}" height="${H}" rx="10" fill="#14161b"/>
 <circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
