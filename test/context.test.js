@@ -123,6 +123,20 @@ test('tests and fixtures are reported but never rewritten', () => {
   }
 });
 
+test('a model named twice on one line is one finding, unless both can be fixed', () => {
+  assert.deepEqual(
+    scan('prices.js', "const ROWS = [\n  { id: 'gpt-4o-mini', name: 'GPT-4o mini', api_id: 'gpt-4o-mini', input: 0.15 },\n];"),
+    ['L2:gpt-4o-mini'],
+  );
+  // Two different models on one line are two findings.
+  assert.deepEqual(scan('prices.js', "const IDS = ['gpt-4o-mini', 'gpt-4o'];"), ['L1:gpt-4o-mini', 'L1:gpt-4o']);
+  // Two settings on one line are both kept, so --fix rewrites both.
+  assert.deepEqual(
+    scan('app.py', 'run(model="gpt-4", fallback_model="gpt-4")'),
+    ['L1:gpt-4 FIXsafe', 'L1:gpt-4 FIXsafe'],
+  );
+});
+
 test('comment lines are skipped in each language, but a shell "--model" line is not a comment', () => {
   const pick = (ids) => rules.filter((r) => ids.includes(r.id));
   assert.deepEqual(scan('app.py', 'import argilla as rg\n# rg.init(api_url=u)', pick(['argilla-v1-api'])), []);

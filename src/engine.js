@@ -252,6 +252,8 @@ export function scanText({ rel, kinds, text, rules, asOf = todayUTC(), deps = ne
 
     // One rule can have several patterns for the same thing: report a line once.
     const linesHit = rule.kind === 'rule' && rule.patterns.length > 1 ? new Set() : null;
+    // The same model named twice on one line (id: 'x', api_id: 'x') is one finding, unless both can be fixed.
+    const modelsHit = rule.kind === 'model' ? new Set() : null;
     for (const { re, kinds: only } of rule.patterns) {
       const linesBefore = linesHit ? new Set(linesHit) : null;
       if (only) {
@@ -301,6 +303,11 @@ export function scanText({ rel, kinds, text, rules, asOf = todayUTC(), deps = ne
         if (linesHit) {
           if (linesBefore.has(li)) continue;
           linesHit.add(li);
+        }
+        if (modelsHit) {
+          const key = `${li}:${d.model.id}:${d.model.via || ''}`;
+          if (!d.autofix && modelsHit.has(key)) continue;
+          modelsHit.add(key);
         }
         const col = Math.max(1, atCol + 1);
         const span = lineMap ? null : { offset: m.index, length: m[0].length };

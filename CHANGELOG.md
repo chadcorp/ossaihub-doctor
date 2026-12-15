@@ -6,12 +6,13 @@ An audit release: the tool was run on the source of 40 popular AI packages and o
 
 **Fewer false alarms**
 
-- A model name is now reported only where it is used as a model setting (`model="..."`, `--model ...`, `OPENAI_MODEL=...`, a `models:` list, `"openai/gpt-4o"`), not where it is only mentioned: URLs, page slugs, file names, sentences, docstrings and text stored in JSON are left alone. On the 40 packages this cut model findings from 23,425 to 9,216.
+- A model name is now reported only where it is used as a model setting (`model="..."`, `--model ...`, `OPENAI_MODEL=...`, a `models:` list, `"openai/gpt-4o"`), not where it is only mentioned: URLs, page slugs, file names, sentences, docstrings and text stored in JSON are left alone. On the 40 packages this cut model findings from 23,425 to 9,006.
 - Models reached through Amazon Bedrock, Google Cloud Vertex AI, Azure OpenAI or GitHub Models are a note, not an error, because those platforms keep their own end dates.
 - Comment lines, comments after code on the same line and Python docstrings are skipped by every rule except the key scanner. Shell lines that start with `--model` are no longer mistaken for comments.
 - 27 rules were tightened to match the call, keyword argument or import instead of any mention of a name. The two GPT-6 parameter rules now need the parameter and a `gpt-6...` model in the same call (322 findings on the 40 packages became 4).
 - Import rules only read code and dependency rules only read dependency files. Dependency lines in `pyproject.toml` lists and `environment.yml` are now recognised; an extras group that shares a package's name is not.
 - Recorded HTTP traffic (`cassettes/`) and `__snapshots__/` folders are not scanned.
+- The same model named twice on one line (`id: 'gpt-4o-mini', api_id: 'gpt-4o-mini'`) is one finding.
 
 **Safer fixes**
 
