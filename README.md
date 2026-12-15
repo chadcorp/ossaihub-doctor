@@ -25,7 +25,7 @@ npx ossaihub-doctor
 AI code breaks without anyone touching it. The code is fine. The world around it moved:
 
 - **Models get switched off.** OpenAI shut down GPT-5, GPT-5 mini and o3 on 2026-12-11 and shuts down **GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini on 2027-01-14**. `whisper-1` goes on 2027-02-26. Anthropic has retired every Claude 3.x model and Claude Sonnet 4.5, and retires Opus 4.5 on 2027-01-22. After the date, every call returns an error.
-- **Libraries remove the APIs every tutorial uses.** LangChain 1.0 removed `from langchain.chat_models import ...`. qdrant-client dropped `search()`. TRL removed `PPOTrainer`. The Anthropic API stopped accepting `temperature`.
+- **Libraries remove the APIs every tutorial uses.** LangChain 1.0 removed `from langchain.chat_models import ChatOpenAI`. qdrant-client dropped `search()`. TRL removed `PPOTrainer`. Claude API version 2026-10-21 rejects `temperature`, `top_p` and `top_k`.
 - **Packages get hijacked.** `litellm` 1.82.7, 1.82.8 and 1.107.0 shipped credential stealers. 1.107.0 runs on every Python start, even if you never import it.
 - **Defaults leak.** `"11434:11434"` puts an unauthenticated Ollama on every interface. `NEXT_PUBLIC_OPENAI_API_KEY` ships your key to every visitor. `respx` mocks no longer intercept openai-python 3.x, so "offline" tests quietly spend real money.
 
@@ -40,7 +40,9 @@ npx ossaihub-doctor --fix           # apply the safe fixes
 npx ossaihub-doctor --as-of 2027-02-01   # what breaks by February?
 ```
 
-Needs Node.js 18.17 or newer. It scans Python, notebooks, JavaScript/TypeScript, Go, Rust, Java and more, plus `requirements.txt`, `pyproject.toml`, lock files, `package.json`, Dockerfiles, Compose files, `.env` examples and MCP configs. It respects `.gitignore`.
+Needs Node.js 18.17 or newer. To run the newest code straight from this repo, use `npx github:chadcorp/ossaihub-doctor`.
+
+It scans Python, notebooks, JavaScript/TypeScript, Go, Rust, Java and more, plus `requirements.txt`, `pyproject.toml`, lock files, `package.json`, Dockerfiles, Compose files, `.env` examples and MCP configs. It respects `.gitignore`.
 
 ## What it checks
 
