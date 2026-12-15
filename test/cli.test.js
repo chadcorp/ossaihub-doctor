@@ -189,3 +189,57 @@ test('a clean project scores 100 and exits 0', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('--fix leaves URLs, page slugs and data files alone', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-site-'));
+  try {
+    const files = {
+      'public/sitemap.xml': '<urlset>\n<url><loc>https://example.com/glossary/gpt-4o/</loc></url>\n<url><loc>https://example.com/models/gpt-3.5-turbo/</loc></url>\n</urlset>\n',
+      'functions/known-paths.js': 'export const PATHS = new Set([\n  "/glossary/gpt-3.5-turbo/",\n  "/glossary/claude-3-opus/",\n]);\nexport const SLUGS = ["gpt-3.5-turbo", "claude-3-opus"];\n',
+      'data/lastmod.json': '{\n "/glossary/gpt-3.5-turbo/": "2026-12-01",\n "gpt-4": "2026-12-01"\n}\n',
+      'data/posts.json': '[\n {\n  "slug": "gpt-3.5-turbo",\n  "body": "Old code:\\nclient.create(model=\\"gpt-3.5-turbo\\")\\n"\n }\n]\n',
+      'README.md': 'We moved from gpt-3.5-turbo to something newer.\n',
+      'tests/test_reply.py': 'def test_reply():\n    assert ask("hi", model="gpt-3.5-turbo").model == "gpt-3.5-turbo"\n',
+      'app.py': 'reply = client.responses.create(model="gpt-3.5-turbo", input=q)\n',
+    };
+    for (const [f, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, f)), { recursive: true });
+      writeFileSync(join(dir, f), text);
+    }
+    await run(['--as-of', '2026-12-14', '--fix', '--unsafe', '--no-color', dir], dir);
+    for (const [f, text] of Object.entries(files)) {
+      if (f === 'app.py') continue;
+      assert.equal(readFileSync(join(dir, f), 'utf8'), text, `${f} must not change`);
+    }
+    assert.equal(readFileSync(join(dir, 'app.py'), 'utf8'), 'reply = client.responses.create(model="gpt-5.6-terra", input=q)\n');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--fix --dry-run hides a key that sits on a changed line', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-mask-'));
+  try {
+    const key = `sk-proj-${'Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zAb7cDe0fGh3i'}`;
+    writeFileSync(join(dir, 'app.py'), `r = OpenAI(api_key="${key}").responses.create(model="gpt-3.5-turbo", input=q)\n`);
+    const { out } = await run(['--as-of', '2026-12-14', '--fix', '--dry-run', '--no-color', dir], dir);
+    assert.ok(out.includes('gpt-5.6-terra'), out);
+    assert.ok(!out.includes(key), 'the key must not be printed');
+    assert.ok(out.includes('(redacted)'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a model served through a cloud platform is a note and does not fail the run', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-cloud-'));
+  try {
+    writeFileSync(join(dir, 'app.py'), 'import boto3\nMODEL_ID = "anthropic.claude-3-5-sonnet-20241022-v2:0"\n');
+    const { code, out } = await run(['--as-of', '2026-12-14', '--no-color', dir], dir);
+    assert.equal(code, 0);
+    assert.ok(out.includes('"claude-3-5-sonnet-20241022" through Amazon Bedrock'), out);
+    assert.ok(out.includes('Look up the end date'), out);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

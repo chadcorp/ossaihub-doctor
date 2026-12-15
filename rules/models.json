@@ -1,10 +1,11 @@
 {
  "checked": "2026-12-14",
- "about": "Model shutdown table. Each group is one rule and one page at ossaihub.com/doctor/<id>/. Dates and replacements are copied from the vendor's own deprecation page (source). Where the vendor's listed replacement has itself shut down, the chain is followed to the vendor's next listed replacement. A model entry is either a replacement ID string, or an object {to, shutdown} when it differs from the group date. to = null means the vendor names no one-to-one replacement.",
+ "about": "Model shutdown table. Each group is one rule and one page at ossaihub.com/doctor/<id>/. Dates and replacements are copied from the vendor's own deprecation page (source). Where the vendor's listed replacement has itself shut down or has a shutdown date, the chain is followed to the vendor's next listed replacement. A model entry is either a replacement ID string, or an object {to, shutdown} when it differs from the group date. to = null means the vendor names no one-to-one replacement.",
  "providers": {
   "openai": {
    "name": "OpenAI",
-   "source": "https://developers.openai.com/api/docs/deprecations"
+   "source": "https://developers.openai.com/api/docs/deprecations",
+   "note": "Dates are for OpenAI's own API. Azure OpenAI sets its own retirement dates."
   },
   "anthropic": {
    "name": "Anthropic",
@@ -634,14 +635,14 @@
    "models": {
     "gemini-2.0-flash": "gemini-3.6-flash",
     "gemini-2.0-flash-001": "gemini-3.6-flash",
-    "gemini-2.0-flash-lite": "gemini-3.1-flash-lite",
-    "gemini-2.0-flash-lite-001": "gemini-3.1-flash-lite",
+    "gemini-2.0-flash-lite": "gemini-3.5-flash-lite",
+    "gemini-2.0-flash-lite-001": "gemini-3.5-flash-lite",
     "gemini-2.0-flash-lite-preview": {
-     "to": "gemini-3.1-flash-lite",
+     "to": "gemini-3.5-flash-lite",
      "shutdown": "2025-12-09"
     },
     "gemini-2.0-flash-lite-preview-02-05": {
-     "to": "gemini-3.1-flash-lite",
+     "to": "gemini-3.5-flash-lite",
      "shutdown": "2025-12-09"
     },
     "gemini-2.0-flash-live-001": {
@@ -707,7 +708,7 @@
      "shutdown": "2026-02-17"
     },
     "gemini-2.5-flash-lite-preview-09-2025": {
-     "to": "gemini-3.1-flash-lite",
+     "to": "gemini-3.5-flash-lite",
      "shutdown": "2026-03-31"
     },
     "gemini-2.5-computer-use-preview-10-2025": {
@@ -735,7 +736,7 @@
      "shutdown": "2026-03-09"
     },
     "gemini-3.1-flash-lite-preview": {
-     "to": "gemini-3.1-flash-lite",
+     "to": "gemini-3.5-flash-lite",
      "shutdown": "2026-05-25"
     },
     "gemini-3.1-flash-tts-preview": {

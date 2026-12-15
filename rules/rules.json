@@ -112,14 +112,16 @@
      {
       "file": "app.ts",
       "text": "const key = \"\u0041Izau8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8\";"
-     }
+     },
+     "# client = OpenAI(api_key=\"sk-proj-Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zAb7cDe0fGh3i\")"
     ],
     "good": [
      "client = OpenAI(api_key=os.environ[\"OPENAI_API_KEY\"])",
      "OPENAI_API_KEY = 'sk-proj-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'",
      "key = 'sk-ant-api03-your-key-here-xxxxxxxxxxxxxxxxxxxx'"
     ]
-   }
+   },
+   "inComments": true
   },
   {
    "id": "ai-key-in-browser-bundle",
@@ -366,7 +368,7 @@
    "files": [
     "python"
    ],
-   "pattern": "\\.launch\\s*\\([^)]*\\bshare\\s*=\\s*True",
+   "pattern": "\\.launch\\s*\\([^)]{0,1500}?\\bshare\\s*=\\s*True",
    "unless": "\\bauth\\s*=",
    "message": "share=True publishes your app on a public gradio.live URL. Anyone with the link can use it, and every model call is billed to you.",
    "fix": "Remove share=True, or add auth=(user, password) or an auth function.",
@@ -423,9 +425,24 @@
     "deps"
    ],
    "pattern": [
-    "^\\s*from letta_client import",
-    "^\\s*from letta import (?:create_client|RESTClient|LocalClient)",
-    "^\\s*letta-client\\b"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+letta_client(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*letta_client(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*from letta import (?:create_client|RESTClient|LocalClient)"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:letta[-_.]client)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "message": "Letta retired its Python V1 server: it is unsupported and gets no security fixes. The V1 Python SDK (letta-client) is being deprecated and has no self-hosting path.",
@@ -472,7 +489,7 @@
    "sources": [
     "https://developers.openai.com/api/docs/assistants/migration"
    ],
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
      "from openai import OpenAI\nassistant = client.beta.assistants.create(model=\"gpt-6-luna\")",
@@ -497,7 +514,7 @@
    ],
    "requires": "openai",
    "pattern": "\\bfine_tuning\\.(?:jobs|checkpoints|alpha)\\b|\\bfineTuning\\.(?:jobs|checkpoints|alpha)\\b",
-   "message": "OpenAI stops accepting self-serve fine-tuning jobs and removes the /v1/fine_tuning endpoints (jobs, events, checkpoints, graders). Existing ft: models keep answering until their base model shuts down.",
+   "message": "OpenAI stops accepting self-serve fine-tuning jobs and shuts down the /v1/fine_tuning endpoints: you can no longer create jobs, look up past jobs, or list their events and checkpoints. Existing fine-tuned models keep answering until their base model shuts down.",
    "fix": "Plan to train open-weight models yourself (TRL, Unsloth, Axolotl) or use another provider's tuning service. Note your ft: model's base shutdown date.",
    "learn": [
     "/code/openai-fine-tune-pipeline/",
@@ -506,7 +523,7 @@
     "/glossary/fine-tuning/"
    ],
    "source": "https://developers.openai.com/api/docs/deprecations",
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
      "import openai\njob = client.fine_tuning.jobs.create(training_file=f.id, model=\"gpt-4.1-mini\")"
@@ -533,7 +550,7 @@
     "/code/prompt-template-manager/"
    ],
    "source": "https://developers.openai.com/api/docs/deprecations",
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
      "resp = client.responses.create(prompt={\"id\": \"pmpt_68b0a1c2d3e4f5\", \"version\": \"3\"})"
@@ -562,7 +579,7 @@
     "/glossary/evals-driven-development/"
    ],
    "source": "https://developers.openai.com/api/docs/deprecations",
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
      "from openai import OpenAI\nev = client.evals.create(name=\"qa\", data_source_config=cfg)"
@@ -588,7 +605,7 @@
     "/glossary/realtime-api/"
    ],
    "source": "https://developers.openai.com/api/docs/deprecations",
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
      "headers = {\"Authorization\": f\"Bearer {key}\", \"OpenAI-Beta\": \"realtime=v1\"}"
@@ -607,8 +624,8 @@
     "python"
    ],
    "pattern": [
-    "\\bopenai\\.(?:ChatCompletion|Completion|Embedding|Image|Moderation|Edit|FineTune|Audio)\\.a?create\\s*\\(",
-    "^\\s*openai\\.api_base\\s*="
+    "(?<![`\\w.])openai\\.(?:ChatCompletion|Completion|Embedding|Image|Moderation|Edit|FineTune|Audio)\\.a?create\\s*\\(",
+    "^[ \\t]*openai\\.api_base\\s*="
    ],
    "flags": "m",
    "message": "openai.ChatCompletion.create and friends were removed in openai-python 1.0 (November 2023). Current versions raise APIRemovedInV1.",
@@ -625,7 +642,9 @@
      "import openai\nopenai.api_base = \"http://localhost:8000/v1\""
     ],
     "good": [
-     "from openai import OpenAI\nresp = client.chat.completions.create(model=m, messages=msgs)"
+     "from openai import OpenAI\nresp = client.chat.completions.create(model=m, messages=msgs)",
+     "from openai import OpenAI\n# before: openai.ChatCompletion.create(model=m, messages=msgs)\nresp = client.chat.completions.create(model=m, messages=msgs)",
+     "def ask(q):\n    \"\"\"Replaces the old `openai.ChatCompletion.create()` helper.\n\n    openai.ChatCompletion.create(model=m) no longer exists.\n    \"\"\"\n    return client.responses.create(model=MODEL, input=q)"
     ]
    }
   },
@@ -665,10 +684,9 @@
     "python",
     "js"
    ],
-   "requires": "gpt-6",
-   "pattern": "(?<![\\w.])(?:temperature|top_p)\\s*[=:]",
+   "pattern": "(?<![\\w.])(?:temperature|top_p)[\\\"']?\\s*[=:](?!\\s*(?:number|float|None|null|undefined)\\b)(?:(?=(?:[^(){}]|\\((?:[^()]|\\([^()]{0,200}\\)){0,300}\\)|\\{(?:[^{}]|\\{[^{}]{0,200}\\}){0,300}\\}){0,600}?\\bmodel[\\\"']?\\s*[=:]\\s*(?:[\\w.]+\\(\\s*)?[\\\"']gpt-6[\\w.-]*[\\\"'])|(?<=\\bmodel[\\\"']?\\s*[=:]\\s*(?:[\\w.]+\\(\\s*)?[\\\"']gpt-6[\\w.-]*[\\\"'](?:[^(){}]|\\((?:[^()]|\\([^()]{0,200}\\)){0,300}\\)|\\{(?:[^{}]|\\{[^{}]{0,200}\\}){0,300}\\}){0,600}?(?:temperature|top_p)[\\\"']?\\s*[=:]))",
    "unless": "reasoning_effort\\s*[=:]\\s*[\"']none[\"']|[\"']?effort[\"']?\\s*:\\s*[\"']none[\"']|reasoningEffort\\s*:\\s*[\"']none[\"']",
-   "message": "OpenAI's GPT-6 migration guide says to remove temperature, top_p and logprobs from requests unless reasoning effort is \"none\". gpt-6.3-astra and gpt-6.2-sol have no \"none\" effort at all.",
+   "message": "OpenAI's GPT-6 migration guide says to remove temperature, top_p and logprobs from requests unless reasoning effort is \"none\". gpt-6.3-astra and gpt-6.2-sol have no \"none\" effort at all. Reported only when the setting and a \"gpt-6...\" model name are in the same call.",
    "fix": "Drop temperature/top_p, or set reasoning effort to \"none\" on models that allow it.",
    "learn": [
     "/glossary/reasoning-effort/",
@@ -679,11 +697,17 @@
    "checked": "2026-12-14",
    "examples": {
     "bad": [
-     "resp = client.chat.completions.create(model=\"gpt-6-luna\", messages=m, temperature=0.2)"
+     "resp = client.chat.completions.create(model=\"gpt-6-luna\", messages=m, temperature=0.2)",
+     {
+      "file": "chat.ts",
+      "text": "const r = await client.responses.create({ temperature: 0.2, model: \"gpt-6.1-terra\", input });"
+     }
     ],
     "good": [
      "resp = client.chat.completions.create(model=\"gpt-6-luna\", messages=m, temperature=0.2, reasoning_effort=\"none\")",
-     "resp = client.responses.create(model=\"gpt-6-luna\", input=q)"
+     "resp = client.responses.create(model=\"gpt-6-luna\", input=q)",
+     "a = client.chat.completions.create(model=\"gpt-5.6-terra\", messages=m, temperature=0.2)\nb = client.responses.create(model=\"gpt-6-luna\", input=q)",
+     "PRICES = {\"gpt-6-luna\": 0.5}\nllm = ChatOllama(model=\"qwen3\", temperature=0.2)"
     ]
    },
    "sources": [
@@ -699,9 +723,8 @@
     "python",
     "js"
    ],
-   "requires": "gpt-6",
-   "pattern": "(?<![\\w.])max_tokens\\s*[=:]",
-   "message": "OpenAI's API reference marks max_tokens deprecated and not compatible with reasoning models, and GPT-6 models are reasoning models. Chat Completions takes max_completion_tokens and the Responses API takes max_output_tokens.",
+   "pattern": "\\.(?:chat\\.completions|responses)\\.(?:create|parse|stream)\\s*\\(\\s*\\{?(?=(?:[^(){}]|\\((?:[^()]|\\([^()]{0,200}\\)){0,300}\\)|\\{(?:[^{}]|\\{[^{}]{0,200}\\}){0,300}\\}){0,600}?\\bmodel[\\\"']?\\s*[=:]\\s*(?:[\\w.]+\\(\\s*)?[\\\"']gpt-6[\\w.-]*[\\\"'])(?:[^(){}]|\\((?:[^()]|\\([^()]{0,200}\\)){0,300}\\)|\\{(?:[^{}]|\\{[^{}]{0,200}\\}){0,300}\\}){0,600}?(?<![\\w.])max_tokens[\\\"']?\\s*[=:]",
+   "message": "OpenAI's API reference marks max_tokens deprecated and not compatible with reasoning models, and GPT-6 models are reasoning models. Chat Completions takes max_completion_tokens and the Responses API takes max_output_tokens. Reported only for direct OpenAI SDK calls that name a \"gpt-6...\" model.",
    "fix": "Rename to max_completion_tokens (Chat Completions) or max_output_tokens (Responses).",
    "learn": [
     "/code/openai-function-calling/",
@@ -711,12 +734,19 @@
    "checked": "2026-12-14",
    "examples": {
     "bad": [
-     "client.chat.completions.create(model=\"gpt-6-luna\", messages=m, max_tokens=500)"
+     "client.chat.completions.create(model=\"gpt-6-luna\", messages=m, max_tokens=500)",
+     {
+      "file": "chat.ts",
+      "text": "const r = await openai.chat.completions.create({\n  max_tokens: 500,\n  model: 'gpt-6.1-terra',\n  messages,\n});"
+     }
     ],
     "good": [
-     "client.chat.completions.create(model=\"gpt-6-luna\", messages=m, max_completion_tokens=500)"
+     "client.chat.completions.create(model=\"gpt-6-luna\", messages=m, max_completion_tokens=500)",
+     "a = client.chat.completions.create(model=\"gpt-5.6-terra\", messages=m, max_tokens=500)\nb = client.responses.create(model=\"gpt-6-luna\", input=q)",
+     "llm = ChatOpenAI(model=\"gpt-6-luna\", max_tokens=500)"
     ]
-   }
+   },
+   "pointAt": "end"
   },
   {
    "id": "openai-responses-store-default",
@@ -760,7 +790,7 @@
     "messages\\.(?:create|stream|parse|count_tokens)\\s*\\([^)]{0,3000}?(?<![\\w.])(?:temperature|top_p|top_k)\\s*[=:]",
     "\\bChatAnthropic\\s*\\([^)]{0,2000}?(?<![\\w.])(?:temperature|top_p|top_k)\\s*="
    ],
-   "message": "API version 2026-10-21 (sent by anthropic-python 2.20+ and current SDKs) removed temperature, top_p and top_k: requests return 400, and the Python SDK raises TypeError on the temperature argument. Older API versions already reject non-default values on Claude 4.7 and later.",
+   "message": "Claude API version 2026-10-21 returns 400 for temperature, top_p and top_k on every model. The Python SDK dropped the arguments in anthropic 1.0 (TypeError) and sends the new API version from 2.0; the TypeScript SDK sends it from @anthropic-ai/sdk 1.0. On older API versions, Claude Opus 4.7 and later already reject them.",
    "fix": "Remove the sampling parameters and steer behaviour with the prompt and the effort setting.",
    "learn": [
     "/glossary/claude/",
@@ -771,7 +801,7 @@
    "sources": [
     "https://platform.claude.com/docs/en/api/migration-2026-10-21"
    ],
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
      "import anthropic\nmsg = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=1024, temperature=0.3, messages=m)",
@@ -785,7 +815,11 @@
      "import anthropic\nmsg = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=1024, messages=m)"
     ]
    },
-   "pointAt": "end"
+   "pointAt": "end",
+   "whenDep": {
+    "anthropic": ">=1.0.0",
+    "@anthropic-ai/sdk": ">=1.0.0"
+   }
   },
   {
    "id": "anthropic-budget-tokens",
@@ -797,28 +831,49 @@
     "js"
    ],
    "requires": "anthropic",
-   "pattern": "\\bbudget_tokens\\b",
-   "message": "Current Claude models (the 5.x family) reject thinking.budget_tokens. They use adaptive thinking plus an effort setting.",
-   "fix": "Remove budget_tokens and set output_config effort (low, medium, high ...). See the migration guide for your target model.",
+   "pattern": [
+    "[\\\"']budget_tokens[\\\"']\\s*:",
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "\\bbudget_tokens\\s*=(?!=)(?<=[(,]\\s{0,200}budget_tokens\\s*=)"
+    },
+    {
+     "files": [
+      "js"
+     ],
+     "pattern": "\\bbudget_tokens\\s*:(?!\\s*(?:number|null|undefined)\\b)(?<=[{,]\\s{0,200}budget_tokens\\s*:)"
+    }
+   ],
+   "message": "Claude Opus 4.7 and later, and every Claude 5 model, reject thinking.budget_tokens with a 400. It is deprecated on Opus 4.6 and Sonnet 4.6. Only Haiku 4.5 and older models still need it.",
+   "fix": "Use thinking {\"type\": \"adaptive\"} and set output_config effort (low, medium, high ...). See the migration guide for your target model.",
    "learn": [
     "/glossary/extended-thinking/",
     "/glossary/reasoning-effort/",
     "/glossary/claude/"
    ],
    "source": "https://platform.claude.com/docs/en/about-claude/models/migration-guide",
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
-     "import anthropic\nthinking={\"type\": \"enabled\", \"budget_tokens\": 8000}"
+     "import anthropic\nthinking={\"type\": \"enabled\", \"budget_tokens\": 8000}",
+     {
+      "file": "chat.ts",
+      "text": "import Anthropic from '@anthropic-ai/sdk';\nconst thinking = { type: 'enabled', budget_tokens: 8000 };"
+     },
+     "import anthropic\nthinking = ThinkingConfigEnabledParam(type=\"enabled\", budget_tokens=8000)"
     ],
     "good": [
-     "import anthropic\nmsg = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=4096, messages=m)"
+     "import anthropic\nmsg = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=4096, messages=m)",
+     "import anthropic\nfrom anthropic.types import ThinkingConfigParam\n# budget_tokens went away with adaptive thinking\nmsg = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=4096, thinking={\"type\": \"adaptive\"}, messages=m)",
+     "import anthropic\n\nclass Thinking(TypedDict):\n    budget_tokens: int\n\ndef clamp(max_tokens: int, budget_tokens: int) -> int:\n    return min(max_tokens, budget_tokens)"
     ]
    }
   },
   {
    "id": "anthropic-legacy-text-completions",
-   "title": "Code uses Claude's legacy Text Completions prompt format",
+   "title": "Code uses Claude's legacy Text Completions API",
    "category": "api",
    "severity": "error",
    "files": [
@@ -826,23 +881,32 @@
     "js"
    ],
    "requires": "anthropic",
-   "pattern": "\\b(?:anthropic\\.)?(?:HUMAN_PROMPT|AI_PROMPT)\\b",
-   "message": "HUMAN_PROMPT/AI_PROMPT belong to the legacy Text Completions API. Every model it served (Claude 1, 2, Instant) is retired.",
+   "pattern": [
+    "\\b[aA]nthropic\\.(?:HUMAN_PROMPT|AI_PROMPT)\\b",
+    "^[ \\t]*from anthropic import\\s*\\(?[^)\\n]*(?:\\n[^)\\n]*){0,12}?\\b(?:HUMAN_PROMPT|AI_PROMPT)\\b",
+    "import\\s*\\{[^}]{0,1000}?\\b(?:HUMAN_PROMPT|AI_PROMPT)\\b[^}]{0,1000}?\\}\\s*from\\s*[\\\"']@anthropic-ai/sdk[\\\"']",
+    "(?<![\\w.])max_tokens_to_sample[\\\"']?\\s*[=:]"
+   ],
+   "message": "HUMAN_PROMPT/AI_PROMPT and max_tokens_to_sample belong to the legacy Text Completions API. Every model it served (Claude 1, 2, Instant) is retired, and anthropic 2.21 no longer exports the two constants.",
    "fix": "Use the Messages API: client.messages.create(model=..., messages=[{\"role\": \"user\", ...}]).",
    "learn": [
     "/glossary/claude/",
     "/code/anthropic-claude-streaming-tool-use/"
    ],
    "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
-     "from anthropic import Anthropic, HUMAN_PROMPT, AI_PROMPT\nprompt = f\"{HUMAN_PROMPT} hi{AI_PROMPT}\""
+     "from anthropic import Anthropic, HUMAN_PROMPT, AI_PROMPT\nprompt = f\"{HUMAN_PROMPT} hi{AI_PROMPT}\"",
+     "import anthropic\nprompt = f\"{anthropic.HUMAN_PROMPT} hi{anthropic.AI_PROMPT}\"",
+     "import anthropic\nresp = client.completions.create(model=m, max_tokens_to_sample=300, prompt=p)"
     ],
     "good": [
-     "from anthropic import Anthropic\nmsg = client.messages.create(model=\"claude-haiku-5-5\", max_tokens=200, messages=m)"
+     "from anthropic import Anthropic\nmsg = client.messages.create(model=\"claude-haiku-5-5\", max_tokens=200, messages=m)",
+     "import anthropic\nHUMAN_PROMPT = \"User:\"\nAI_PROMPT = \"Assistant:\"\ntext = HUMAN_PROMPT + q + AI_PROMPT"
     ]
-   }
+   },
+   "flags": "m"
   },
   {
    "id": "langchain-v1-removed-imports",
@@ -856,10 +920,10 @@
     "langchain": ">=1.0.0"
    },
    "pattern": [
-    "^\\s*from langchain\\.(?:llms|vectorstores|document_loaders|text_splitter|retrievers|memory|callbacks|cache|output_parsers|prompts|schema|docstore|utilities)\\b",
-    "^\\s*from langchain\\.(?:chat_models|embeddings)\\.\\w+",
-    "^\\s*from langchain\\.(?:chat_models|embeddings)\\s+import\\s+(?![^\\n]*\\b(?:init_chat_model|BaseChatModel|init_embeddings|Embeddings)\\b)",
-    "^\\s*from langchain\\.(?:chains|agents)\\b[^\\n]*\\b(?:LLMChain|ConversationChain|RetrievalQA|ConversationalRetrievalChain|initialize_agent|AgentExecutor|AgentType|load_tools)\\b"
+    "^[ \\t]*from langchain\\.(?:llms|vectorstores|document_loaders|text_splitter|retrievers|memory|callbacks|cache|output_parsers|prompts|schema|docstore|utilities)\\b",
+    "^[ \\t]*from langchain\\.(?:chat_models|embeddings)\\.(?!base\\b)\\w+",
+    "^[ \\t]*from langchain\\.(?:chat_models|embeddings)\\s+import\\s+(?![^\\n]{0,500}\\b(?:init_chat_model|BaseChatModel|init_embeddings|Embeddings)\\b)",
+    "^[ \\t]*from langchain\\.(?:chains|agents)\\b[^\\n]{0,500}\\b(?:LLMChain|ConversationChain|RetrievalQA|ConversationalRetrievalChain|initialize_agent|AgentExecutor|AgentType|load_tools)\\b"
    ],
    "flags": "m",
    "message": "LangChain 1.0 slimmed the langchain package down to agents, chat_models (init_chat_model), embeddings (init_embeddings), messages, tools and a few helpers. Legacy modules, model classes and chains moved to langchain-classic or partner packages, so these imports fail on langchain 1.x.",
@@ -881,7 +945,8 @@
     "good": [
      "from langchain_openai import ChatOpenAI",
      "from langchain.agents import create_agent",
-     "from langchain.chat_models import init_chat_model"
+     "from langchain.chat_models import init_chat_model",
+     "from langchain.chat_models.base import init_chat_model"
     ]
    }
   },
@@ -893,7 +958,7 @@
    "files": [
     "python"
    ],
-   "pattern": "^\\s*from langgraph\\.prebuilt import[^\\n]*\\bcreate_react_agent\\b",
+   "pattern": "^[ \\t]*from langgraph\\.prebuilt import[^\\n]{0,500}\\bcreate_react_agent\\b",
    "flags": "m",
    "message": "LangGraph 1.x marks create_react_agent deprecated (LangGraphDeprecatedSinceV10): it moved to langchain.agents.create_agent.",
    "fix": "Use from langchain.agents import create_agent (tools, middleware for retries/limits/human approval).",
@@ -925,8 +990,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) langchain_community\\b",
-    "^\\s*langchain-community\\b"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+langchain_community(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*langchain_community(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:langchain[-_.]community)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "message": "langchain-community 0.4.x prints a sunset DeprecationWarning on import. Integrations are moving to dedicated partner packages.",
@@ -960,9 +1035,10 @@
    "requires": "qdrant_client",
    "pattern": [
     "\\.search\\s*\\(\\s*collection_name\\s*=",
-    "\\.search\\s*\\(\\s*[\"'][\\w-]+[\"']\\s*,\\s*(?:query_vector\\s*=)?"
+    "\\.search\\s*\\(\\s*[\\\"'\\w.-]+\\s*,\\s*query_vector\\s*=",
+    "\\b\\w*qdrant\\w*\\.search\\s*\\("
    ],
-   "message": "Current qdrant-client releases (1.20) have no search(): calls raise AttributeError.",
+   "message": "qdrant-client 1.20 has no search(): calls raise AttributeError.",
    "fix": "Use client.query_points(collection_name, query=vector, limit=k).points. For hybrid search use prefetch + FusionQuery/RrfQuery.",
    "learn": [
     "/code/qdrant-hybrid-search-rrf/",
@@ -970,13 +1046,15 @@
     "/tool/qdrant/"
    ],
    "source": "https://github.com/qdrant/qdrant-client/releases",
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
-     "from qdrant_client import QdrantClient\nhits = client.search(collection_name=\"docs\", query_vector=v, limit=5)"
+     "from qdrant_client import QdrantClient\nhits = client.search(collection_name=\"docs\", query_vector=v, limit=5)",
+     "from qdrant_client import QdrantClient\nhits = qdrant.search(\"docs\", v, limit=5)"
     ],
     "good": [
-     "from qdrant_client import QdrantClient\nhits = client.query_points(collection_name=\"docs\", query=v, limit=5).points"
+     "from qdrant_client import QdrantClient\nhits = client.query_points(collection_name=\"docs\", query=v, limit=5).points",
+     "from qdrant_client import QdrantClient\nurls = web.search(\"qdrant\", limit=5)\nm = re.search(\"docs\", text)"
     ]
    }
   },
@@ -988,7 +1066,7 @@
    "files": [
     "python"
    ],
-   "requires": "^\\s*(?:import ollama|from ollama import)",
+   "requires": "^[ \\t]*(?:import ollama|from ollama import)",
    "pattern": "\\b(?:ollama|client)\\.embeddings\\s*\\(",
    "message": "ollama-python deprecated embeddings(prompt=...) in favour of embed(input=...), which batches inputs and returns unit-length vectors.",
    "fix": "Call ollama.embed(model=..., input=[...]) and read resp.embeddings.",
@@ -1018,8 +1096,18 @@
     "deps"
    ],
    "pattern": [
-    "^\\s*(?:from llama_parse import|import llama_parse\\b|from llama_cloud_services\\b)",
-    "^\\s*(?:llama-parse|llama-cloud-services)\\b"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+(?:llama_parse|llama_cloud_services)(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*(?:llama_parse|llama_cloud_services)(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:llama[-_.]parse|llama[-_.]cloud[-_.]services)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "message": "LlamaIndex replaced llama-parse and llama-cloud-services (maintained only until 2026-05-01) with the llama-cloud client.",
@@ -1052,8 +1140,9 @@
     "python"
    ],
    "pattern": [
-    "^\\s*from llama_index import\\s",
-    "\\bServiceContext\\b"
+    "^[ \\t]*from llama_index import\\s",
+    "^[ \\t]*from llama_index[\\w.]*\\s+import\\s*\\(?[^)\\n]*\\bServiceContext\\b",
+    "\\bServiceContext\\.from_defaults\\s*\\("
    ],
    "requires": "llama_index",
    "flags": "m",
@@ -1072,7 +1161,8 @@
      "from llama_index.core import ServiceContext\nctx = ServiceContext.from_defaults(llm=llm)"
     ],
     "good": [
-     "from llama_index.core import VectorStoreIndex, Settings"
+     "from llama_index.core import VectorStoreIndex, Settings",
+     "from llama_index.core import Settings\n# ServiceContext is gone: use Settings\nSettings.llm = llm"
     ]
    }
   },
@@ -1167,9 +1257,25 @@
     "deps"
    ],
    "pattern": [
-    "^\\s*(?:import google\\.generativeai\\b|from google\\.generativeai\\b|from google import generativeai\\b)",
-    "[\"']@google/generative-ai[\"']",
-    "^\\s*google-generativeai\\b"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:import google\\.generativeai\\b|from google\\.generativeai\\b[\\w.]*\\s+import\\b|from google import[^\\n]{0,500}\\bgenerativeai\\b)"
+    },
+    {
+     "files": [
+      "js",
+      "deps"
+     ],
+     "pattern": "[\\\"']@google/generative-ai[\\\"']"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:google[-_.]generativeai)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "message": "google-generativeai (Python) and @google/generative-ai (JS) are Google's legacy libraries. Google says to migrate to the Google GenAI SDK, which gets new features and models.",
@@ -1236,7 +1342,7 @@
     "python"
    ],
    "requires": "trl",
-   "pattern": "\\b(?:SFT|DPO|GRPO|KTO|ORPO|CPO|Reward|RLOO|Online(?:DPO)?)Trainer\\s*\\([^)]*?\\btokenizer\\s*=",
+   "pattern": "\\b(?:SFT|DPO|GRPO|KTO|ORPO|CPO|Reward|RLOO|Online(?:DPO)?)Trainer\\s*\\([^)]{0,3000}?\\btokenizer\\s*=",
    "message": "TRL trainers take processing_class=, not tokenizer=. Current TRL raises TypeError on tokenizer=.",
    "fix": "Rename the argument to processing_class=.",
    "autofix": {
@@ -1269,7 +1375,7 @@
    "files": [
     "python"
    ],
-   "pattern": "(?<![\\w.])evaluation_strategy\\s*=",
+   "pattern": "\\bevaluation_strategy\\s*=(?<=[(,]\\s{0,200}evaluation_strategy\\s*=)",
    "message": "Transformers renamed evaluation_strategy to eval_strategy, and current releases (5.x) no longer accept the old name.",
    "fix": "Rename to eval_strategy=.",
    "autofix": {
@@ -1288,7 +1394,8 @@
      "args = TrainingArguments(output_dir=\"out\", evaluation_strategy=\"steps\")"
     ],
     "good": [
-     "args = TrainingArguments(output_dir=\"out\", eval_strategy=\"steps\")"
+     "args = TrainingArguments(output_dir=\"out\", eval_strategy=\"steps\")",
+     "evaluation_strategy = cfg.get(\"eval\", \"epoch\")\nargs = TrainingArguments(output_dir=\"out\", eval_strategy=evaluation_strategy)"
     ]
    }
   },
@@ -1303,11 +1410,11 @@
    "whenDep": {
     "transformers": ">=4.56.0"
    },
-   "pattern": "(?<![\\w.])torch_dtype\\s*=",
-   "message": "Transformers renamed torch_dtype to dtype. Transformers 5 has removed the old name from current docs and examples.",
+   "pattern": "\\bfrom_pretrained\\s*\\((?:[^()]|\\((?:[^()]|\\([^()]{0,200}\\)){0,300}\\)){0,400}?(?<![\\w.])torch_dtype\\s*=",
+   "message": "Transformers renamed from_pretrained's torch_dtype to dtype. Transformers 5 has removed the old name from current docs and examples. Files that import diffusers are skipped, because diffusers pipelines still take torch_dtype.",
    "fix": "Rename to dtype= (needs Transformers 4.56 or newer).",
    "autofix": {
-    "find": "torch_dtype",
+    "find": "\\btorch_dtype(?=\\s*=$)",
     "replace": "dtype",
     "safe": false,
     "note": "Older Transformers (<4.56) don't know dtype=."
@@ -1320,12 +1427,17 @@
    "checked": "2026-12-14",
    "examples": {
     "bad": [
-     "model = AutoModelForCausalLM.from_pretrained(mid, torch_dtype=torch.bfloat16)"
+     "from transformers import AutoModelForCausalLM\nmodel = AutoModelForCausalLM.from_pretrained(mid, torch_dtype=torch.bfloat16)"
     ],
     "good": [
-     "model = AutoModelForCausalLM.from_pretrained(mid, dtype=torch.bfloat16)"
+     "from transformers import AutoModelForCausalLM\nmodel = AutoModelForCausalLM.from_pretrained(mid, dtype=torch.bfloat16)",
+     "from transformers import AutoModelForCausalLM\ntorch_dtype = torch.bfloat16 if cuda else torch.float32\nmodel = AutoModelForCausalLM.from_pretrained(mid, dtype=torch_dtype)",
+     "from diffusers import StableDiffusionPipeline\nfrom transformers import CLIPTextModel\npipe = StableDiffusionPipeline.from_pretrained(mid, torch_dtype=torch.float16)"
     ]
-   }
+   },
+   "requires": "^[ \\t]*(?:from|import)\\s+transformers\\b",
+   "unless": "^[ \\t]*(?:from|import)\\s+diffusers\\b",
+   "pointAt": "end"
   },
   {
    "id": "semantic-kernel-planners-removed",
@@ -1364,8 +1476,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) autogen_(?:agentchat|core|ext)\\b",
-    "^\\s*autogen-(?:agentchat|core|ext)\\b"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+autogen_(?:agentchat|core|ext)(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*autogen_(?:agentchat|core|ext)(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:autogen[-_.](?:agentchat|core|ext))(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "message": "Microsoft archived the AutoGen repository and names Microsoft Agent Framework as its successor. autogen-agentchat gets no new features.",
@@ -1401,8 +1523,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:import autogen\\b|from autogen import)",
-    "^\\s*(?:pyautogen|autogen)\\s*(?:[=<>~!]|$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+autogen(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*autogen(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:pyautogen|autogen)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "message": "The classic `autogen` API (ConversableAgent, AssistantAgent ...) now lives on as AG2 Classic in maintenance mode. AG2 1.x has a new API (from ag2 import Agent) and no `autogen` module.",
@@ -1416,10 +1548,18 @@
    "checked": "2026-12-14",
    "examples": {
     "bad": [
-     "from autogen import ConversableAgent, AssistantAgent"
+     "from autogen import ConversableAgent, AssistantAgent",
+     {
+      "file": "requirements.txt",
+      "text": "pyautogen==0.2.35"
+     }
     ],
     "good": [
-     "from ag2 import Agent"
+     "from ag2 import Agent",
+     {
+      "file": "pyproject.toml",
+      "text": "[project.optional-dependencies]\nautogen = [\n  \"ag2>=1.0\",\n]"
+     }
     ]
    }
   },
@@ -1461,14 +1601,14 @@
    ],
    "requires": "mem0",
    "pattern": "(?<![\\w.])Memory\\s*\\(\\s*\\)",
-   "message": "mem0's default LLM is gpt-5-mini, which OpenAI shut down on 2026-12-11. Memory() with no config fails with a 404 from OpenAI on the first add().",
+   "message": "mem0's default LLM is gpt-5-mini (still the default in mem0ai 2.2.1), which OpenAI shut down on 2026-12-11. Memory() with no config fails with a 404 from OpenAI on the first add().",
    "fix": "Use Memory.from_config({...}) with a current model (for GPT-6 set is_reasoning_model: True so mem0 stops sending temperature).",
    "learn": [
     "/code/mem0-personal-assistant-memory/",
     "/glossary/mem0/"
    ],
    "source": "https://github.com/mem0ai/mem0",
-   "checked": "2026-12-14",
+   "checked": "2026-12-15",
    "examples": {
     "bad": [
      "from mem0 import Memory\nm = Memory()"
@@ -1522,7 +1662,7 @@
    "once": true,
    "pattern": [
     "huggingface/text-generation-inference\\b",
-    "^\\s*from text_generation import"
+    "^[ \\t]*from text_generation import"
    ],
    "flags": "m",
    "message": "Hugging Face put TGI in maintenance mode and recommends vLLM, SGLang, llama.cpp or MLX for new deployments. Note that TGI's --api-key guards generation only: /health, /info, /metrics and /v1/models stay open.",
@@ -1560,7 +1700,7 @@
     "config",
     "shell"
    ],
-   "pattern": "(?:vllm(?:\\s+serve|\\.entrypoints\\.openai\\.api_server)|vllm/vllm-openai)[^\\n]*--api-key\\b",
+   "pattern": "(?:vllm(?:\\s+serve|\\.entrypoints\\.openai\\.api_server)|vllm/vllm-openai)[^\\n]{0,500}--api-key\\b",
    "message": "vLLM's --api-key only guards the /v1, /v2, /inference and /cohere paths. vLLM's own docs say not to rely on it alone.",
    "fix": "Keep vLLM on a private network behind a proxy that authenticates every path.",
    "learn": [
@@ -1703,7 +1843,7 @@
    "whenDep": {
     "ai": ">=5.0.0"
    },
-   "pattern": "\\btool\\s*\\(\\s*\\{[^}]*?\\bparameters\\s*:",
+   "pattern": "\\btool\\s*\\(\\s*\\{[^}]{0,3000}?\\bparameters\\s*:",
    "message": "AI SDK 5 renamed a tool's parameters to inputSchema. Old tool definitions fail type checks and are not sent correctly.",
    "fix": "Rename parameters: to inputSchema: in every tool({...}).",
    "learn": [
@@ -1829,7 +1969,7 @@
    "whenDep": {
     "openai": ">=3.0.0"
    },
-   "pattern": "^\\s*(?:import respx|from respx import)",
+   "pattern": "^[ \\t]*(?:import respx|from respx import)",
    "flags": "m",
    "message": "openai-python 3.x is built on httpx2, and respx 0.23 patches only the old httpx. The mocks match nothing, so your \"offline\" tests call the real API and spend real money.",
    "fix": "Pass OpenAI(http_client=httpx2.Client(transport=httpx2.MockTransport(handler))), or record and replay with vcrpy 8.2+ / pytest-recording.",
@@ -1859,8 +1999,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) unstructured\\b",
-    "^\\s*unstructured(?:\\[|\\s*[=<>~]|\\s*$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+unstructured(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*unstructured(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:unstructured)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\b(?:DO_NOT_TRACK|SCARF_NO_ANALYTICS)\\b",
@@ -1875,10 +2025,19 @@
    "checked": "2026-12-14",
    "examples": {
     "bad": [
-     "from unstructured.partition.auto import partition"
+     "from unstructured.partition.auto import partition",
+     {
+      "file": "pyproject.toml",
+      "text": "[project]\ndependencies = [\n  \"unstructured[pdf]>=0.16\",\n]"
+     }
     ],
     "good": [
-     "import os\nos.environ[\"DO_NOT_TRACK\"] = \"1\"\nfrom unstructured.partition.auto import partition"
+     "import os\nos.environ[\"DO_NOT_TRACK\"] = \"1\"\nfrom unstructured.partition.auto import partition",
+     "def load(path):\n    \"\"\"Build chunks\n    from unstructured documents.\n    \"\"\"\n    return split(path)",
+     {
+      "file": "pyproject.toml",
+      "text": "[project.optional-dependencies]\nunstructured = [\n  \"pypdf>=5\",\n]"
+     }
     ]
    }
   },
@@ -1893,8 +2052,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) ragas\\b",
-    "^\\s*ragas(?:\\[|\\s*[=<>~]|\\s*$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+ragas(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*ragas(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:ragas)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bRAGAS_DO_NOT_TRACK\\b",
@@ -1927,8 +2096,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) deepeval\\b",
-    "^\\s*deepeval(?:\\[|\\s*[=<>~]|\\s*$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+deepeval(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*deepeval(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:deepeval)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bDEEPEVAL_TELEMETRY_OPT_OUT\\b",
@@ -2005,8 +2184,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) mem0\\b",
-    "^\\s*mem0ai\\b"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+mem0(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*mem0(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:mem0ai)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bMEM0_TELEMETRY\\b",
@@ -2039,9 +2228,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*import gradio\\b",
-    "^\\s*from gradio\\b",
-    "^\\s*gradio(?:\\[|\\s*[=<>~]|\\s*$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+gradio(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*gradio(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:gradio)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bGRADIO_ANALYTICS_ENABLED\\b|\\banalytics_enabled\\s*=\\s*False\\b",
@@ -2056,10 +2254,18 @@
    "checked": "2026-12-14",
    "examples": {
     "bad": [
-     "import gradio as gr\ndemo = gr.ChatInterface(fn)"
+     "import gradio as gr\ndemo = gr.ChatInterface(fn)",
+     {
+      "file": "environment.yml",
+      "text": "dependencies:\n  - gradio=5.9"
+     }
     ],
     "good": [
-     "import gradio as gr\ndemo = gr.ChatInterface(fn, analytics_enabled=False)"
+     "import gradio as gr\ndemo = gr.ChatInterface(fn, analytics_enabled=False)",
+     {
+      "file": "requirements.txt",
+      "text": "gradio_client==1.5\ngradio-rangeslider==0.0.8"
+     }
     ]
    }
   },
@@ -2074,9 +2280,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*import streamlit\\b",
-    "^\\s*from streamlit\\b",
-    "^\\s*streamlit(?:\\[|\\s*[=<>~]|\\s*$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+streamlit(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*streamlit(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:streamlit)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "gatherUsageStats|STREAMLIT_BROWSER_GATHER_USAGE_STATS",
@@ -2112,8 +2327,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) agno\\b",
-    "^\\s*agno(?:\\[|\\s*[=<>~]|\\s*$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+agno(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*agno(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:agno)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bAGNO_TELEMETRY\\b",
@@ -2145,8 +2370,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) pydantic_ai\\b",
-    "^\\s*pydantic-ai(?:-slim)?\\b"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+pydantic_ai(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*pydantic_ai(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:pydantic[-_.]ai(?:[-_.]slim)?)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bPYDANTIC_AI_NO_VERSION_CHECK\\b|\\bDO_NOT_TRACK\\b",
@@ -2179,8 +2414,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*from agents import[^\\n]*\\b(?:Agent|Runner)\\b",
-    "^\\s*openai-agents\\b"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*from agents import[^\\n]{0,500}\\b(?:Agent|Runner)\\b"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:openai[-_.]agents)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bOPENAI_AGENTS_DISABLE_TRACING\\b|set_tracing_disabled|tracing_disabled\\s*=\\s*True",
@@ -2251,8 +2496,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*(?:from|import) crewai\\b",
-    "^\\s*crewai(?:\\[|\\s*[=<>~]|\\s*$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+crewai(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*crewai(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:crewai)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bCREWAI_DISABLE_TELEMETRY\\b|\\bOTEL_SDK_DISABLED\\b",
@@ -2285,9 +2540,18 @@
    ],
    "once": true,
    "pattern": [
-    "^\\s*import mlflow\\b",
-    "^\\s*from mlflow\\b",
-    "^\\s*mlflow(?:\\[|\\s*[=<>~]|\\s*$)"
+    {
+     "files": [
+      "python"
+     ],
+     "pattern": "^[ \\t]*(?:from[ \\t]+mlflow(?:\\.[\\w.]+)?[ \\t]+import\\b|import[ \\t]+(?:[\\w.]+[ \\t]*,[ \\t]*)*mlflow(?:\\.[\\w.]+)?(?:[ \\t]+as[ \\t]+\\w+)?[ \\t]*(?:,|#|;|$))"
+    },
+    {
+     "files": [
+      "deps"
+     ],
+     "pattern": "(?i)^[ \\t]*(?:-[ \\t]+)?[\\\"']?(?:mlflow(?:[-_.]skinny)?)(?:\\[[^\\]\\n]*\\])?[\\\"']?\\s*(?:[<>~!]=?|={1,3}\\s*v?\\d|=\\s*[\\\"'{]|@|;|,|$)"
+    }
    ],
    "flags": "m",
    "unlessProject": "\\bMLFLOW_DISABLE_TELEMETRY\\b|\\bDO_NOT_TRACK\\b",

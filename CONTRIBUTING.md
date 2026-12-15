@@ -27,9 +27,10 @@ Edit [`rules/models.json`](rules/models.json). Find the provider's group for tha
 ```
 
 - `models` maps each ID (and each dated snapshot) to the replacement the **provider** names. Use `null` if they name none. Don't pick a replacement yourself.
-- If the named replacement has itself shut down, follow the provider's chain to the next one. `scripts/check-rules.js` fails if a replacement is already retired.
+- If the named replacement has itself shut down, or has a shutdown date, follow the provider's chain to the next one. `scripts/check-rules.js` fails if a replacement is anywhere in the shutdown tables.
 - The group's `source` defaults to the provider's deprecation page in `providers`. Set `source` on the group when it comes from somewhere else.
 - The tests check that every ID is detected as exactly itself (so `gpt-4o-mini` never matches `gpt-4o`).
+- You only list IDs. Deciding whether a hit is a model setting or just a mention (a URL, a slug, a sentence) is the engine's job, in [`src/context.js`](src/context.js), with its cases in [`test/context.test.js`](test/context.test.js).
 
 ## Add an API, library, security or privacy rule
 
@@ -62,7 +63,8 @@ Edit [`rules/rules.json`](rules/rules.json):
 | `category` | `security`, `api`, `library`, `testing` or `privacy`. |
 | `severity` | `critical`, `error` (broken now), `warn` (breaks soon or risky), `info`. Leave it out and set `date` for a shutdown: severity then follows the date (past = error, within 90 days = warn, later = info). |
 | `files` | Which files to scan: `python`, `js`, `othercode`, `code` (all three), `config`, `docker`, `deps`, `shell`, `notebook`, or `any`. |
-| `pattern` | A regex or a list of regexes. `flags` adds regex flags (`i`, `m`). |
+| `pattern` | A regex or a list of regexes. `flags` adds regex flags (`i`, `m`). A list entry can be `{ "files": ["deps"], "pattern": "..." }` to run that regex only on some file kinds, for example an import line in code and a `name>=1.0` line in dependency files. A line is reported once per rule. |
+| `inComments` | `true` to also scan comment lines and docstrings, which are skipped by default. Used for secrets. |
 | `requires` | Regex that must also appear in the same file (for example the library's import). |
 | `unless` | Regex that turns the rule off for the file if found anywhere in it. |
 | `unlessLine` | Regex that turns the rule off for a matching line. |
@@ -70,7 +72,7 @@ Edit [`rules/rules.json`](rules/rules.json):
 | `whenDep` | `{ "openai": ">=3.0.0" }`. Only fires when the project's pinned version matches. An unknown version counts as a match. |
 | `path` | Regex: only scan files whose path matches. |
 | `pathPattern` | Regex: the file's existence is itself the finding (for example `promptfooconfig.yaml`). |
-| `once` | Report only the first hit per file. |
+| `once` | Report only the first hit in the project. |
 | `pointAt` | `"end"` points the finding at the end of the match instead of the start. |
 | `redact` | Mask the matched text in every output (for secrets). |
 | `autofix` | `{ "find": "regex", "replace": "text", "safe": true, "note": "..." }`. `safe: true` only if the fix can't break code that works today. |
@@ -91,7 +93,9 @@ node scripts/gen-docs.js      # refresh the README tables
 node bin/ossaihub-doctor.js --explain your-rule-id
 ```
 
-Please run the doctor on a real project that uses the library before opening a pull request, and mention any false positives you saw.
+Please run the doctor on a real project that uses the library before opening a pull request, and mention any false positives you saw. A good habit: download the library's own source (`pip download --no-deps --no-binary :all: <package>`) and scan that. If the rule fires on the library's internals, type hints or docstrings, tighten the pattern until it only fires on calls a user would write.
+
+A rule that fires on any mention of a name is a bug. Match the call, the keyword argument or the import, and add the false alarm you fixed as a `good` example so it stays fixed.
 
 ## Engine changes
 
@@ -99,4 +103,4 @@ The engine is plain Node.js with no dependencies, and it should stay that way so
 
 ## Reporting a false positive
 
-[Open an issue](https://github.com/chadcorp/ossaihub-doctor/issues/new) with the rule ID and the smallest snippet that triggers it. Until it's fixed, silence the line with `# doctor-ignore: rule-id`.
+[Open an issue](https://github.com/chadcorp/ossaihub-doctor/issues/new/choose) with the rule ID and the smallest snippet that triggers it. Until it's fixed, silence the line with `# doctor-ignore: rule-id`.

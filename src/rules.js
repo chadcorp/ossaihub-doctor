@@ -25,18 +25,13 @@ function toArray(x) {
 
 // Characters that may not touch a model ID on either side. "." and "/" and ":" and "@" may
 // (Bedrock "anthropic.claude-...", LiteLLM "openai/gpt-4o", Vertex "claude-...@2024", OpenRouter ":free").
-const ID_BEFORE = '(?<![\\w-])';
+const ID_BEFORE = '(?:(?<![\\w-])|(?<=\\{\\w+:-))';
 const ID_AFTER = '(?:-v\\d+(?::\\d+)?)?(?![\\w-]|\\.\\d)';
 
-/** Build one regex that finds any of the given model IDs. Very short IDs (o1, o3) must be quoted. */
+/** Build one regex that finds any of the given model IDs. Whether a hit counts is decided in context.js. */
 export function modelIdRegex(ids) {
-  const sorted = [...ids].sort((a, b) => b.length - a.length);
-  const normal = sorted.filter((id) => id.length > 3).map(escapeRegExp);
-  const short = sorted.filter((id) => id.length <= 3).map(escapeRegExp);
-  const parts = [];
-  if (normal.length) parts.push(`${ID_BEFORE}(?:${normal.join('|')})${ID_AFTER}`);
-  if (short.length) parts.push(`(?<=["'\`/])(?:${short.join('|')})(?=["'\`:@])`);
-  return new RegExp(parts.join('|'), 'g');
+  const sorted = [...ids].sort((x, y) => y.length - x.length).map(escapeRegExp);
+  return new RegExp(`${ID_BEFORE}(?:${sorted.join('|')})${ID_AFTER}`, 'g');
 }
 
 function compileModelGroup(group, providers, checked) {
@@ -54,7 +49,7 @@ function compileModelGroup(group, providers, checked) {
     provider: provider.name,
     providerNote: provider.note || null,
     files: expandKinds(['code', 'config', 'docker', 'shell']),
-    patterns: [modelIdRegex(models.keys())],
+    patterns: [{ re: modelIdRegex(models.keys()), kinds: null }],
     models,
     fixNote: group.fixNote || null,
     learn: (group.learn || []).map(siteUrl),
@@ -77,13 +72,18 @@ function compileRule(r, checked) {
     files: expandKinds(r.files || ['code']),
     path: r.path ? compile(r.path) : null,
     pathPattern: r.pathPattern ? compile(r.pathPattern) : null,
-    patterns: toArray(r.pattern).map((p) => compile(p, flags)),
+    // A pattern is a regex string, or { files: [...], pattern } to limit it to some file kinds
+    // (an import line only means something in code, a "name>=1.0" line only in a dependency file).
+    patterns: toArray(r.pattern).map((p) => (typeof p === 'string'
+      ? { re: compile(p, flags), kinds: null }
+      : { re: compile(p.pattern, flags), kinds: expandKinds(p.files) })),
     requires: r.requires ? compile(r.requires, 'm') : null,
     unless: r.unless ? compile(r.unless, 'm') : null,
     unlessLine: r.unlessLine ? compile(r.unlessLine) : null,
     unlessProject: r.unlessProject ? compile(r.unlessProject, 'm') : null,
     whenDep: r.whenDep || null,
     once: Boolean(r.once),
+    inComments: Boolean(r.inComments),
     pointAt: r.pointAt || 'start',
     redact: Boolean(r.redact),
     message: r.message,

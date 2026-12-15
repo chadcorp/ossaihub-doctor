@@ -53,7 +53,7 @@ Every rule names the vendor page or advisory it comes from and the date it was l
 ### Upcoming model shutdowns
 
 <!-- calendar:start -->
-| Date | Provider | Models (snapshots grouped) | Replacement named by the provider |
+| Date | Provider | Models (snapshots grouped) | Replacement on the provider's list |
 | --- | --- | --- | --- |
 | 2026-12-31 | Mistral AI | [`codestral-latest`, `codestral-2508`](https://ossaihub.com/doctor/mistral-codestral/) | none named |
 | 2027-01-06 | OpenAI | [`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`](https://ossaihub.com/doctor/openai-tts-models/) | `gpt-realtime-2.1-mini` |
@@ -72,6 +72,22 @@ Every rule names the vendor page or advisory it comes from and the date it was l
 <!-- calendar:end -->
 
 Already-retired models (Claude 1/2/3.x, GPT-3.5, GPT-4, o1, Gemini 1.x and 2.0, Mistral 7B/Mixtral API, and more) are in the tables too, and are reported as errors.
+
+Where a provider's listed replacement has itself been retired or has an end date, the table follows the provider's list to the next model.
+
+### A model name is reported only where it is used
+
+A project is full of model names that are not model settings: a link to `/glossary/gpt-4o/`, a page slug, a file called `gpt-4o.json`, a sentence in a docstring. None of those break when the model is switched off, so none of them are reported.
+
+| Reported | Not reported |
+| --- | --- |
+| `model="gpt-4o"`, `"model": "gpt-4o"`, `model: gpt-4o` | `"https://example.com/glossary/gpt-4o/"` |
+| `--model gpt-4o`, `OPENAI_MODEL=gpt-4o`, `${MODEL:-gpt-4o}` | `{"slug": "gpt-4o"}`, `"/models/gpt-4o"` |
+| `"openai/gpt-4o"`, `init_chat_model("openai:gpt-4o")` | `"gpt-4o.json"`, `"my-gpt-4o-wrapper"` |
+| `MODELS = ["gpt-4o", "gpt-4o-mini"]`, `PRICES = {"gpt-4o": 2.5}` | `print("We use gpt-4o for this")` |
+| a `models:` list in YAML, TOML or JSON | comments, docstrings, Markdown |
+
+**Cloud platforms keep their own dates.** A model reached through Amazon Bedrock (`anthropic.claude-...-v1:0`), Google Cloud Vertex AI (`claude-...@20241022`), Azure OpenAI (a deployment) or GitHub Models can outlive the provider's own API, or end sooner. Those are reported as a **note** that tells you to look up the platform's date. They don't fail the run and are never auto-fixed.
 
 ### Rules
 
@@ -104,7 +120,7 @@ Already-retired models (Claude 1/2/3.x, GPT-3.5, GPT-4, o1, Gemini 1.x and 2.0, 
 - [`gpt-6-max-tokens`](https://ossaihub.com/doctor/gpt-6-max-tokens/) max_tokens is sent to a GPT-6 model
 - [`anthropic-sampling-params-removed`](https://ossaihub.com/doctor/anthropic-sampling-params-removed/) temperature, top_p or top_k is sent to Claude
 - [`anthropic-budget-tokens`](https://ossaihub.com/doctor/anthropic-budget-tokens/) Claude extended thinking uses budget_tokens
-- [`anthropic-legacy-text-completions`](https://ossaihub.com/doctor/anthropic-legacy-text-completions/) Code uses Claude's legacy Text Completions prompt format
+- [`anthropic-legacy-text-completions`](https://ossaihub.com/doctor/anthropic-legacy-text-completions/) Code uses Claude's legacy Text Completions API
 
 **Libraries** (29)
 
@@ -168,11 +184,16 @@ npx ossaihub-doctor --fix --dry-run   # show the diff, write nothing
 npx ossaihub-doctor --fix --unsafe    # also fixes that change working code
 ```
 
-**Safe fixes** can't break code that works today. They swap model IDs that already return errors for the replacement the provider names, and re-pin compromised packages to clean versions.
+**Safe fixes** can't break code that works today. They swap a model ID that already returns errors for the replacement on the provider's list, and re-pin compromised packages to clean versions.
 
 **Unsafe fixes** change code that still works: swapping a model that shuts down next month, binding Ollama to localhost, renaming a library argument that needs a newer version. Review them with `git diff` and run your tests.
 
-Nothing is fixed in notebooks, and nothing is fixed where a human decision is needed (moving off the Assistants API, picking a new Mistral model). For those you get the fix steps and a link.
+A model ID is only rewritten where it is the value of a model setting: `model="..."`, `--model ...`, `OPENAI_MODEL=...`, `model: ...`. The fixer leaves these alone, and you get the fix steps and a link instead:
+
+- lists, price tables, comparisons and type definitions (`MODELS = [...]`, `PRICES = {...}`, `if model == "..."`)
+- tests, fixtures and mocks, where another line may still expect the old name
+- models served through Amazon Bedrock, Vertex AI or Azure OpenAI, and IDs with a gateway prefix such as `openrouter/`
+- notebooks, symlinks, and anything that needs a human decision (moving off the Assistants API, picking a new Mistral model)
 
 ## Time machine
 
@@ -217,12 +238,12 @@ jobs:
       contents: read
       security-events: write   # only needed for the SARIF upload
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: chadcorp/ossaihub-doctor@v0
         with:
           fail-on: error        # critical | error | warn | info | none
       # Optional: show findings inline in pull requests (GitHub code scanning)
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always()
         with:
           sarif_file: ossaihub-doctor.sarif
@@ -241,7 +262,7 @@ npx --yes ossaihub-doctor@0 --markdown --output doctor.md   # for PR comments
 ```yaml
 repos:
   - repo: https://github.com/chadcorp/ossaihub-doctor
-    rev: v0.1.0
+    rev: v0.1.1
     hooks:
       - id: ossaihub-doctor
 ```
@@ -268,7 +289,7 @@ Or add `.ossaihub-doctor.json` to the repo root:
 }
 ```
 
-Model IDs in comments are skipped. Markdown files are not scanned.
+Comments and docstrings are skipped (a key left in a comment is still reported). Markdown files, lock files, recorded HTTP traffic (`cassettes/`) and snapshot folders (`__snapshots__/`) are not scanned, and symlinks are never followed.
 
 ## All options
 
@@ -297,9 +318,9 @@ ossaihub-doctor makes **no network calls** and sends **no telemetry**. It reads 
 
 ## How rules work
 
-Rules are data, not code: [`rules/models.json`](rules/models.json) (model shutdown tables) and [`rules/rules.json`](rules/rules.json) (everything else). Each rule has a pattern, a fix, a source URL, a checked date, and `bad`/`good` examples. The test suite fails if a rule misses its own bad example or fires on a good one, and checks that every model ID resolves to exactly itself (`gpt-4o-mini` is never read as `gpt-4o`).
+Rules are data, not code: [`rules/models.json`](rules/models.json) (model shutdown tables) and [`rules/rules.json`](rules/rules.json) (everything else). Each rule has a pattern, a fix, a source URL, a checked date, and `bad`/`good` examples. The test suite fails if a rule misses its own bad example or fires on a good one, and checks that every model ID resolves to exactly itself (`gpt-4o-mini` is never read as `gpt-4o`). Before each release the rules are also run against the source of 40 popular AI packages to look for false alarms.
 
-Rules are re-checked against vendor deprecation pages every month. Spotted a shutdown or a breaking change we don't cover? [Open an issue](https://github.com/chadcorp/ossaihub-doctor/issues/new) with the source link, or see [CONTRIBUTING.md](CONTRIBUTING.md) to add the rule yourself.
+Rules are re-checked against vendor deprecation pages every month. Spotted a shutdown or a breaking change we don't cover, or a false alarm? [Open an issue](https://github.com/chadcorp/ossaihub-doctor/issues/new/choose) with the source link or the snippet, or see [CONTRIBUTING.md](CONTRIBUTING.md) to add the rule yourself. To report a security problem in the tool itself, see [SECURITY.md](SECURITY.md).
 
 ## Programmatic use
 

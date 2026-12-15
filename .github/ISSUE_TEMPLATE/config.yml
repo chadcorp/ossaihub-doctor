@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem in the tool
+    url: https://github.com/chadcorp/ossaihub-doctor/security/advisories/new
+    about: Please report vulnerabilities privately, not in a public issue.
+  - name: Every rule explained
+    url: https://ossaihub.com/doctor/
+    about: What each rule checks, the fix with before and after code, and the source.

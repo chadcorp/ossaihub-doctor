@@ -112,15 +112,16 @@ export function renderTerminal(result, ctx) {
   return out.join('\n');
 }
 
-export function renderFixResults(results, { c, write, unsafe }) {
+export function renderFixResults(results, { c, write, unsafe, mask = (s) => s }) {
   const out = [];
   let n = 0;
   for (const r of results) {
     if (r.skipped) { out.push(`  ${c.yellow('skipped')} ${r.file}: ${r.skipped}`); continue; }
     out.push(`  ${c.bold(r.file)}`);
     for (const ch of r.changes) {
-      out.push(c.red(`    - ${String(ch.line).padStart(4)} │ ${ch.before.trim()}`));
-      out.push(c.green(`    + ${String(ch.line).padStart(4)} │ ${ch.after.trim()}`));
+      // The changed line is printed whole: hide any key that happens to sit on it.
+      out.push(c.red(`    - ${String(ch.line).padStart(4)} │ ${mask(ch.before.trim())}`));
+      out.push(c.green(`    + ${String(ch.line).padStart(4)} │ ${mask(ch.after.trim())}`));
     }
     const notes = new Set(r.edits.map((e) => e.note).filter(Boolean));
     for (const note of notes) out.push(c.gray(`      note: ${note}`));

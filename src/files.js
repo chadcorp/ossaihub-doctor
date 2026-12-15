@@ -1,6 +1,6 @@
 // Find the files worth checking and decide what kind each one is.
 import { execFileSync } from 'node:child_process';
-import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, lstatSync, readFileSync, existsSync } from 'node:fs';
 import { join, relative, basename, extname, sep } from 'node:path';
 import { globToRegExp } from './util.js';
 
@@ -11,6 +11,8 @@ const SKIP_DIRS = new Set([
   '.ruff_cache', '.tox', '.nox', 'site-packages', 'dist', 'build', 'out', '.next', '.nuxt', '.svelte-kit',
   '.turbo', '.vercel', '.output', 'coverage', '.cache', 'target', 'vendor', '.idea', '.gradle', '.terraform',
   'bower_components', '.parcel-cache', '.astro', '.docusaurus', '.yarn', '.pnpm-store', '.ipynb_checkpoints',
+  // Recorded HTTP traffic and test snapshots: generated files that only echo old model names.
+  'cassettes', '__snapshots__',
 ]);
 
 const PY = new Set(['.py', '.pyi', '.pyw']);
@@ -115,10 +117,13 @@ export function listFiles(root, { ignore = [] } = {}) {
   return { files: result, usedGit };
 }
 
-/** Read a file as text; returns null for binary, missing or oversized files. */
+/**
+ * Read a file as text; returns null for binary, missing or oversized files.
+ * Symlinks are skipped, so a link that points outside the project is never read or rewritten.
+ */
 export function readText(abs) {
   let st;
-  try { st = statSync(abs); } catch { return null; }
+  try { st = lstatSync(abs); } catch { return null; }
   if (!st.isFile() || st.size > MAX_FILE_BYTES) return null;
   const buf = readFileSync(abs);
   if (buf.includes(0)) return null;

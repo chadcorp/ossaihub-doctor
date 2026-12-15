@@ -15,7 +15,7 @@ const SEVERITIES = new Set(['critical', 'error', 'warn', 'info']);
 const CATEGORIES = new Set(['security', 'api', 'library', 'testing', 'privacy']);
 const KNOWN_RULE_KEYS = new Set(['id', 'title', 'category', 'severity', 'files', 'pattern', 'flags', 'message', 'fix', 'autofix',
   'learn', 'source', 'sources', 'checked', 'examples', 'unlessLine', 'unless', 'requires', 'path', 'pathPattern', 'pointAt',
-  'date', 'once', 'unlessProject', 'whenDep', 'optOut', 'redact']);
+  'date', 'once', 'unlessProject', 'whenDep', 'optOut', 'redact', 'inComments']);
 const KNOWN_GROUP_KEYS = new Set(['id', 'provider', 'title', 'shutdown', 'fixNote', 'learn', 'models', 'source']);
 
 const raw = loadRawRules();
@@ -47,7 +47,13 @@ for (const r of raw.rules.rules) {
     if (typeof r.autofix.safe !== 'boolean') err(where, 'autofix.safe must be true or false');
     if (typeof r.autofix.find !== 'string' || typeof r.autofix.replace !== 'string') err(where, 'autofix needs find and replace strings');
   }
-  try { new RegExp(r.pattern, r.flags || ''); } catch (e) { err(where, `bad pattern: ${e.message}`); }
+  for (const p of [].concat(r.pattern ?? [])) {
+    const src = typeof p === 'string' ? p : p && p.pattern;
+    if (typeof src !== 'string') { err(where, 'a pattern must be a string or { files, pattern }'); continue; }
+    if (typeof p !== 'string' && (!Array.isArray(p.files) || !p.files.length)) err(where, 'a pattern object needs a files list');
+    try { new RegExp(src.replace(/^\(\?i\)/, ''), r.flags || ''); } catch (e) { err(where, `bad pattern: ${e.message}`); }
+  }
+  if (r.inComments != null && typeof r.inComments !== 'boolean') err(where, 'inComments must be true or false');
   checkLearn(r.learn, where);
 }
 
@@ -68,8 +74,8 @@ for (const g of raw.models.groups) {
   checkLearn(g.learn, where);
 }
 
-// Replacement models must not themselves be on a shutdown list that is already past
-// (otherwise the fixer would swap one broken ID for another).
+// A replacement must not be on a shutdown list itself: the fixer would swap one broken ID for
+// another, or send people to a model that is about to go. Follow the vendor's chain instead.
 const { rules, checked } = loadRules();
 const shutdownOf = new Map();
 for (const r of rules.filter((x) => x.kind === 'model')) for (const [id, info] of r.models) shutdownOf.set(id, info.shutdown);
@@ -77,8 +83,7 @@ for (const r of rules.filter((x) => x.kind === 'model')) {
   for (const [id, info] of r.models) {
     if (!info.to) continue;
     const end = shutdownOf.get(info.to);
-    if (end && end <= info.shutdown) err(`models.json ${r.id}`, `${id} -> ${info.to}, but ${info.to} shuts down on ${end}`);
-    else if (end && end <= checked) err(`models.json ${r.id}`, `${id} -> ${info.to}, but ${info.to} was already shut down on ${end}`);
+    if (end) err(`models.json ${r.id}`, `${id} -> ${info.to}, but ${info.to} ${end <= checked ? 'was shut down' : 'shuts down'} on ${end}: follow the chain to its replacement`);
   }
 }
 

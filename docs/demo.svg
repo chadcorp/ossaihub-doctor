@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="758" height="1113" viewBox="0 0 758 1113" role="img" aria-label="ossaihub-doctor terminal output on a demo AI app">
+<svg xmlns="http://www.w3.org/2000/svg" width="758" height="1189" viewBox="0 0 758 1189" role="img" aria-label="ossaihub-doctor terminal output on a demo AI app">
 <style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:14px}</style>
-<rect width="758" height="1113" rx="10" fill="#14161b"/>
+<rect width="758" height="1189" rx="10" fill="#14161b"/>
 <circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
 <text x="379" y="25" fill="#8b949e" text-anchor="middle" font-size="13">npx ossaihub-doctor</text>
 <text x="38.8" y="78" fill="#a4ffff" font-weight="700" xml:space="preserve">ossaihub-doctor</text>
-<text x="173.2" y="78" fill="#7f8c98" xml:space="preserve">0.1.0</text>
+<text x="173.2" y="78" fill="#7f8c98" xml:space="preserve">0.1.1</text>
 <text x="232.0" y="78" fill="#e6e6e6" font-weight="700" xml:space="preserve">AI project checkup</text>
 <text x="22.0" y="97" fill="#7f8c98" xml:space="preserve">  91 rules, checked 2026-12-14  ·  as of 2026-12-14  ·  9 files in 27 ms</text>
 <rect x="38.8" y="121" width="84.0" height="18" fill="#d64545" rx="2"/>
@@ -31,68 +31,74 @@
 <text x="55.6" y="420" fill="#9aedfe" xml:space="preserve">app/rag.py:4</text>
 <text x="173.2" y="420" fill="#7f8c98" xml:space="preserve">llm = ChatOpenAI(model="gpt-3.5-turbo")</text>
 <text x="55.6" y="439" fill="#5af78e" xml:space="preserve">fix</text>
-<text x="80.8" y="439" fill="#e6e6e6" xml:space="preserve">   Switch to "gpt-5.6-terra" (OpenAI's listed replacement).</text>
+<text x="80.8" y="439" fill="#e6e6e6" xml:space="preserve">   Switch to "gpt-5.6-terra" (follows OpenAI's listed replacements).</text>
 <text x="106.0" y="458" fill="#5af78e" xml:space="preserve">⚡ auto-fixable:</text>
 <text x="248.8" y="458" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix</text>
-<text x="55.6" y="477" fill="#57c7ff" xml:space="preserve">docs</text>
-<text x="106.0" y="477" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/openai-legacy-chat-models/</text>
-<text x="38.8" y="515" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
-<text x="106.0" y="515" fill="#e6e6e6" font-weight="700" xml:space="preserve">"gpt-4o-mini" shuts down on 2027-01-14 (in 31 days)</text>
-<text x="55.6" y="534" fill="#9aedfe" xml:space="preserve">app/chat.py:11</text>
-<text x="190.0" y="534" fill="#7f8c98" xml:space="preserve">model="gpt-4o-mini",</text>
-<text x="55.6" y="553" fill="#5af78e" xml:space="preserve">fix</text>
-<text x="80.8" y="553" fill="#e6e6e6" xml:space="preserve">   Switch to "gpt-6-luna" (OpenAI's listed replacement). GPT-6 models</text>
-<text x="22.0" y="572" fill="#e6e6e6" xml:space="preserve">          take max_completion_tokens (Chat Completions) or max_output_tokens</text>
-<text x="22.0" y="591" fill="#e6e6e6" xml:space="preserve">          (Responses) instead of max_tokens, and OpenAI says to drop</text>
-<text x="22.0" y="610" fill="#e6e6e6" xml:space="preserve">          temperature/top_p unless reasoning effort is "none". Fine-tuned</text>
-<text x="22.0" y="629" fill="#e6e6e6" xml:space="preserve">          ft:gpt-4o* models stop with their base model.</text>
-<text x="106.0" y="648" fill="#f3f99d" xml:space="preserve">⚡ auto-fixable after review:</text>
-<text x="358.0" y="648" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix --unsafe</text>
-<text x="55.6" y="667" fill="#57c7ff" xml:space="preserve">docs</text>
-<text x="106.0" y="667" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/openai-gpt-4o-gpt-4-1/</text>
-<text x="38.8" y="705" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
-<text x="106.0" y="705" fill="#e6e6e6" font-weight="700" xml:space="preserve">respx mocks don't intercept openai-python 3.x</text>
-<text x="55.6" y="724" fill="#9aedfe" xml:space="preserve">tests/test_chat.py:1</text>
-<text x="240.4" y="724" fill="#7f8c98" xml:space="preserve">import respx</text>
-<text x="22.0" y="743" fill="#e6e6e6" xml:space="preserve">    openai-python 3.x is built on httpx2, and respx 0.23 patches only the</text>
-<text x="22.0" y="762" fill="#e6e6e6" xml:space="preserve">    old httpx. The mocks match nothing, so your "offline" tests call the</text>
-<text x="22.0" y="781" fill="#e6e6e6" xml:space="preserve">    real API and spend real money.</text>
-<text x="55.6" y="800" fill="#5af78e" xml:space="preserve">fix</text>
-<text x="80.8" y="800" fill="#e6e6e6" xml:space="preserve">   Pass</text>
-<text x="22.0" y="819" fill="#e6e6e6" xml:space="preserve">          OpenAI(http_client=httpx2.Client(transport=httpx2.MockTransport(handler))),</text>
-<text x="22.0" y="838" fill="#e6e6e6" xml:space="preserve">          or record and replay with vcrpy 8.2+ / pytest-recording.</text>
-<text x="55.6" y="857" fill="#57c7ff" xml:space="preserve">docs</text>
-<text x="106.0" y="857" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/respx-cannot-mock-openai-v3/</text>
-<text x="22.0" y="895" fill="#7f8c98" xml:space="preserve">  … 13 more problems in this demo app (full output: docs/demo-full.svg)</text>
-<text x="22.0" y="933" fill="#7f8c98" xml:space="preserve">  ──────────────────────────────────────────────────────────────────────</text>
-<text x="38.8" y="952" fill="#e6e6e6" font-weight="700" xml:space="preserve">Health</text>
-<text x="106.0" y="952" fill="#e6e6e6" font-weight="700" xml:space="preserve">15/100</text>
-<text x="173.2" y="952" fill="#ff6b6b" xml:space="preserve">███</text>
-<text x="198.4" y="952" fill="#7f8c98" xml:space="preserve">░░░░░░░░░░░░░░░░░</text>
-<text x="358.0" y="952" fill="#ff6b6b" font-weight="700" xml:space="preserve">CRITICAL</text>
-<text x="38.8" y="971" fill="#ff6b6b" font-weight="700" xml:space="preserve">2 critical</text>
-<text x="122.8" y="971" fill="#7f8c98" xml:space="preserve"> · </text>
-<text x="148.0" y="971" fill="#ff6b6b" xml:space="preserve">5 errors</text>
-<text x="215.2" y="971" fill="#7f8c98" xml:space="preserve"> · </text>
-<text x="240.4" y="971" fill="#f3f99d" xml:space="preserve">7 warnings</text>
-<text x="324.4" y="971" fill="#7f8c98" xml:space="preserve"> · </text>
-<text x="349.6" y="971" fill="#9aedfe" xml:space="preserve">3 notes</text>
-<text x="425.2" y="971" fill="#7f8c98" xml:space="preserve">(18 findings in 9 files)</text>
-<text x="22.0" y="1009" fill="#e6e6e6" xml:space="preserve">  ⏳ </text>
-<text x="64.0" y="1009" fill="#e6e6e6" font-weight="700" xml:space="preserve">Next deadline:</text>
-<text x="181.6" y="1009" fill="#e6e6e6" xml:space="preserve"> gpt-4o-mini shuts down on 2027-01-14 </text>
-<text x="500.8" y="1009" fill="#f3f99d" xml:space="preserve">(in 31 days)</text>
-<text x="22.0" y="1028" fill="#e6e6e6" xml:space="preserve">  🔧 </text>
-<text x="64.0" y="1028" fill="#e6e6e6" font-weight="700" xml:space="preserve">3 safe fixes</text>
-<text x="164.8" y="1028" fill="#e6e6e6" xml:space="preserve"> ready:  </text>
-<text x="240.4" y="1028" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix</text>
-<text x="450.4" y="1028" fill="#7f8c98" xml:space="preserve">  (+3 more with --unsafe)</text>
-<text x="22.0" y="1047" fill="#e6e6e6" xml:space="preserve">  🔕 </text>
-<text x="64.0" y="1047" fill="#e6e6e6" font-weight="700" xml:space="preserve">2 libraries</text>
-<text x="156.4" y="1047" fill="#e6e6e6" xml:space="preserve"> here send telemetry:  </text>
-<text x="349.6" y="1047" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --telemetry-env</text>
-<text x="22.0" y="1066" fill="#e6e6e6" xml:space="preserve">  🏷️  Badge for your README:  </text>
-<text x="274.0" y="1066" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --badge</text>
-<text x="38.8" y="1085" fill="#7f8c98" xml:space="preserve">Every rule, with sources:</text>
-<text x="257.2" y="1085" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/</text>
+<text x="55.6" y="477" fill="#7f8c98" xml:space="preserve">note</text>
+<text x="106.0" y="477" fill="#7f8c98" xml:space="preserve">Dates are for OpenAI's own API. Azure OpenAI sets its own</text>
+<text x="22.0" y="496" fill="#e6e6e6" xml:space="preserve">          retirement dates.</text>
+<text x="55.6" y="515" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="515" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/openai-legacy-chat-models/</text>
+<text x="38.8" y="553" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="553" fill="#e6e6e6" font-weight="700" xml:space="preserve">"gpt-4o-mini" shuts down on 2027-01-14 (in 31 days)</text>
+<text x="55.6" y="572" fill="#9aedfe" xml:space="preserve">app/chat.py:11</text>
+<text x="190.0" y="572" fill="#7f8c98" xml:space="preserve">model="gpt-4o-mini",</text>
+<text x="55.6" y="591" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="591" fill="#e6e6e6" xml:space="preserve">   Switch to "gpt-6-luna" (follows OpenAI's listed replacements).</text>
+<text x="22.0" y="610" fill="#e6e6e6" xml:space="preserve">          GPT-6 models take max_completion_tokens (Chat Completions) or</text>
+<text x="22.0" y="629" fill="#e6e6e6" xml:space="preserve">          max_output_tokens (Responses) instead of max_tokens, and OpenAI</text>
+<text x="22.0" y="648" fill="#e6e6e6" xml:space="preserve">          says to drop temperature/top_p unless reasoning effort is "none".</text>
+<text x="22.0" y="667" fill="#e6e6e6" xml:space="preserve">          Fine-tuned ft:gpt-4o* models stop with their base model.</text>
+<text x="106.0" y="686" fill="#f3f99d" xml:space="preserve">⚡ auto-fixable after review:</text>
+<text x="358.0" y="686" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix --unsafe</text>
+<text x="55.6" y="705" fill="#7f8c98" xml:space="preserve">note</text>
+<text x="106.0" y="705" fill="#7f8c98" xml:space="preserve">Dates are for OpenAI's own API. Azure OpenAI sets its own</text>
+<text x="22.0" y="724" fill="#e6e6e6" xml:space="preserve">          retirement dates.</text>
+<text x="55.6" y="743" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="743" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/openai-gpt-4o-gpt-4-1/</text>
+<text x="38.8" y="781" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="781" fill="#e6e6e6" font-weight="700" xml:space="preserve">respx mocks don't intercept openai-python 3.x</text>
+<text x="55.6" y="800" fill="#9aedfe" xml:space="preserve">tests/test_chat.py:1</text>
+<text x="240.4" y="800" fill="#7f8c98" xml:space="preserve">import respx</text>
+<text x="22.0" y="819" fill="#e6e6e6" xml:space="preserve">    openai-python 3.x is built on httpx2, and respx 0.23 patches only the</text>
+<text x="22.0" y="838" fill="#e6e6e6" xml:space="preserve">    old httpx. The mocks match nothing, so your "offline" tests call the</text>
+<text x="22.0" y="857" fill="#e6e6e6" xml:space="preserve">    real API and spend real money.</text>
+<text x="55.6" y="876" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="876" fill="#e6e6e6" xml:space="preserve">   Pass</text>
+<text x="22.0" y="895" fill="#e6e6e6" xml:space="preserve">          OpenAI(http_client=httpx2.Client(transport=httpx2.MockTransport(handler))),</text>
+<text x="22.0" y="914" fill="#e6e6e6" xml:space="preserve">          or record and replay with vcrpy 8.2+ / pytest-recording.</text>
+<text x="55.6" y="933" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="933" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/respx-cannot-mock-openai-v3/</text>
+<text x="22.0" y="971" fill="#7f8c98" xml:space="preserve">  … 13 more problems in this demo app (full output: docs/demo-full.svg)</text>
+<text x="22.0" y="1009" fill="#7f8c98" xml:space="preserve">  ──────────────────────────────────────────────────────────────────────</text>
+<text x="38.8" y="1028" fill="#e6e6e6" font-weight="700" xml:space="preserve">Health</text>
+<text x="106.0" y="1028" fill="#e6e6e6" font-weight="700" xml:space="preserve">15/100</text>
+<text x="173.2" y="1028" fill="#ff6b6b" xml:space="preserve">███</text>
+<text x="198.4" y="1028" fill="#7f8c98" xml:space="preserve">░░░░░░░░░░░░░░░░░</text>
+<text x="358.0" y="1028" fill="#ff6b6b" font-weight="700" xml:space="preserve">CRITICAL</text>
+<text x="38.8" y="1047" fill="#ff6b6b" font-weight="700" xml:space="preserve">2 critical</text>
+<text x="122.8" y="1047" fill="#7f8c98" xml:space="preserve"> · </text>
+<text x="148.0" y="1047" fill="#ff6b6b" xml:space="preserve">5 errors</text>
+<text x="215.2" y="1047" fill="#7f8c98" xml:space="preserve"> · </text>
+<text x="240.4" y="1047" fill="#f3f99d" xml:space="preserve">7 warnings</text>
+<text x="324.4" y="1047" fill="#7f8c98" xml:space="preserve"> · </text>
+<text x="349.6" y="1047" fill="#9aedfe" xml:space="preserve">3 notes</text>
+<text x="425.2" y="1047" fill="#7f8c98" xml:space="preserve">(18 findings in 9 files)</text>
+<text x="22.0" y="1085" fill="#e6e6e6" xml:space="preserve">  ⏳ </text>
+<text x="64.0" y="1085" fill="#e6e6e6" font-weight="700" xml:space="preserve">Next deadline:</text>
+<text x="181.6" y="1085" fill="#e6e6e6" xml:space="preserve"> gpt-4o-mini shuts down on 2027-01-14 </text>
+<text x="500.8" y="1085" fill="#f3f99d" xml:space="preserve">(in 31 days)</text>
+<text x="22.0" y="1104" fill="#e6e6e6" xml:space="preserve">  🔧 </text>
+<text x="64.0" y="1104" fill="#e6e6e6" font-weight="700" xml:space="preserve">3 safe fixes</text>
+<text x="164.8" y="1104" fill="#e6e6e6" xml:space="preserve"> ready:  </text>
+<text x="240.4" y="1104" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix</text>
+<text x="450.4" y="1104" fill="#7f8c98" xml:space="preserve">  (+3 more with --unsafe)</text>
+<text x="22.0" y="1123" fill="#e6e6e6" xml:space="preserve">  🔕 </text>
+<text x="64.0" y="1123" fill="#e6e6e6" font-weight="700" xml:space="preserve">2 libraries</text>
+<text x="156.4" y="1123" fill="#e6e6e6" xml:space="preserve"> here send telemetry:  </text>
+<text x="349.6" y="1123" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --telemetry-env</text>
+<text x="22.0" y="1142" fill="#e6e6e6" xml:space="preserve">  🏷️  Badge for your README:  </text>
+<text x="274.0" y="1142" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --badge</text>
+<text x="38.8" y="1161" fill="#7f8c98" xml:space="preserve">Every rule, with sources:</text>
+<text x="257.2" y="1161" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/</text>
 </svg>

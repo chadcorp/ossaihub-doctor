@@ -7,7 +7,8 @@ export const WEIGHTS = { critical: 0.35, error: 0.12, warn: 0.05, info: 0.01 };
 export const INFO_CAP = 5;
 
 export function problemKey(f) {
-  return f.model ? `${f.ruleId}:${f.model.id}` : f.ruleId;
+  if (!f.model) return f.ruleId;
+  return f.model.via ? `${f.ruleId}:${f.model.id}:${f.model.via}` : `${f.ruleId}:${f.model.id}`;
 }
 
 export function score(findings) {
