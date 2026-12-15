@@ -1,6 +1,6 @@
 // Apply autofixes. Safe fixes can't break code that works today (e.g. swapping a model ID that
 // already returns 404). Unsafe fixes change working code and need a quick review.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -54,10 +54,13 @@ export function applyFixes(root, plans, { write = true } = {}) {
   const results = [];
   for (const plan of plans) {
     const abs = join(root, plan.file);
+    let st = null;
+    try { st = lstatSync(abs); } catch { /* gone */ }
+    if (!st || !st.isFile()) { results.push({ file: plan.file, skipped: 'not a regular file', changes: [], edits: [] }); continue; }
     const before = readFileSync(abs, 'utf8');
     // Make sure the file hasn't changed since the scan.
     const stale = plan.edits.some((e) => before.slice(e.offset, e.offset + e.length) !== e.original);
-    if (stale) { results.push({ file: plan.file, skipped: 'file changed since scan', changes: [] }); continue; }
+    if (stale) { results.push({ file: plan.file, skipped: 'file changed since scan', changes: [], edits: [] }); continue; }
     let after = '';
     let pos = 0;
     for (const e of plan.edits) {

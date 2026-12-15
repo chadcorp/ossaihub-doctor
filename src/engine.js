@@ -2,9 +2,64 @@
 import { join } from 'node:path';
 import { listFiles, readText, notebookToText, auxEnvTexts } from './files.js';
 import { collectDeps, whenDepMet } from './deps.js';
+import { extname } from 'node:path';
 import { daysBetween, severityForDate, SEVERITY_RANK, ruleUrl, todayUTC } from './util.js';
+import { classifyModelUse, fileReseller, tripleQuotedLines, TEST_PATH } from './context.js';
 
-const COMMENT_LINE = /^\s*(?:#|\/\/|\/\*|\*|--|;|<!--|REM\b)/;
+const HASH_EXT = new Set(['.rb', '.ex', '.exs', '.r', '.jl', '.php']);
+const NO_SLASH_EXT = new Set(['.rb', '.ex', '.exs', '.r', '.jl', '.lua']);
+
+/** A regex for lines that are only a comment, in this file's language. */
+export function commentLineRegex(rel, kinds) {
+  const ext = extname(rel).toLowerCase();
+  const alts = [];
+  const config = kinds.has('config') && ext !== '.json' && ext !== '.xml';
+  if (kinds.has('python') || kinds.has('shell') || kinds.has('docker') || kinds.has('deps') || config || HASH_EXT.has(ext)) alts.push('#');
+  if (kinds.has('js') || (kinds.has('othercode') && !NO_SLASH_EXT.has(ext)) || ['.jsonc', '.tf', '.hcl'].includes(ext)) alts.push('\\/\\/', '\\/\\*', '\\*(?=\\s|\\/|$)');
+  if (ext === '.lua') alts.push('--');
+  if (['.ini', '.cfg', '.conf'].includes(ext)) alts.push(';');
+  if (['.xml', '.vue', '.svelte', '.astro'].includes(ext)) alts.push('<!--');
+  if (ext === '.bat' || ext === '.cmd') alts.push('(?:REM\\b|::)');
+  return alts.length ? new RegExp(`^\\s*(?:${alts.join('|')})`, 'i') : null;
+}
+
+/**
+ * Where a comment starts at the end of a code line ("x = 1  # note"), or -1.
+ * Quotes are tracked so that "#" and "//" inside a string don't count. When in doubt it returns -1.
+ */
+export function trailingCommentStart(line, { hash, slash, backtick }) {
+  let quote = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || (backtick && ch === '`')) { quote = ch; continue; }
+    if (hash && ch === '#' && (hash === 'any' || i === 0 || /\s/.test(line[i - 1]))) return i;
+    if (slash && ch === '/' && line[i + 1] === '/' && line[i - 1] !== ':') return i;
+  }
+  return -1;
+}
+
+/** String spans of one JSON line: [start, end, holdsNewline]. */
+function jsonStringSpans(line) {
+  const spans = [];
+  let i = 0;
+  while (i < line.length) {
+    if (line[i] !== '"') { i++; continue; }
+    let j = i + 1;
+    let nl = false;
+    while (j < line.length && line[j] !== '"') {
+      if (line[j] === '\\') { if (line[j + 1] === 'n') nl = true; j += 2; } else j++;
+    }
+    spans.push([i, j, nl]);
+    i = j + 1;
+  }
+  return spans;
+}
+
 const IGNORE_RE = /doctor-ignore(-next-line)?(?::\s*([\w\s,-]+))?/;
 
 function lineStarts(text) {
@@ -29,17 +84,29 @@ function getLine(text, starts, idx) {
   return text.slice(start, end).replace(/\r$/, '');
 }
 
-function ignored(ruleId, line, prevLine) {
-  for (const [l, needNext] of [[line, false], [prevLine, true]]) {
-    if (!l) continue;
-    const m = l.match(IGNORE_RE);
-    if (!m) continue;
-    if (Boolean(m[1]) !== needNext) continue;
-    if (!m[2]) return true;
-    const ids = m[2].split(/[\s,]+/).filter(Boolean);
-    if (ids.includes(ruleId)) return true;
+/** Parse a doctor-ignore directive on a line: null, or { next, ids } (ids null = every rule). */
+function parseIgnore(l) {
+  if (!l || !l.includes('doctor-ignore')) return null;
+  const m = l.match(IGNORE_RE);
+  if (!m) return null;
+  return { next: Boolean(m[1]), ids: m[2] ? m[2].split(/[\s,]+/).filter(Boolean) : null };
+}
+
+function ignored(ruleId, self, prev) {
+  for (const [d, needNext] of [[self, false], [prev, true]]) {
+    if (!d || d.next !== needNext) continue;
+    if (!d.ids || d.ids.includes(ruleId)) return true;
   }
   return false;
+}
+
+// On a very long line (minified data, a one-line JSON file) only the text around a match is looked at,
+// so the cost of a match does not grow with the length of the line.
+const LONG_LINE = 2000;
+function viewOf(line, col, len) {
+  if (line.length <= LONG_LINE) return { text: line, col };
+  const a = Math.max(0, col - 700);
+  return { text: line.slice(a, col + len + 300), col: col - a };
 }
 
 export function maskSecret(s) {
@@ -54,31 +121,48 @@ function trimSnippet(s, col, max = 120) {
   return `${start > 0 ? '…' : ''}${t.slice(start, start + max).trim()}…`;
 }
 
-/** Build the finding fields that depend on the rule type. */
-function describe(rule, matchText, asOf) {
-  if (rule.kind === 'model') {
-    const info = rule.models.get(matchText.replace(/-v\d+(?::\d+)?$/, '')) || rule.models.get(matchText);
-    if (!info) return null;
-    const left = daysBetween(asOf, info.shutdown);
-    const severity = severityForDate(info.shutdown, asOf);
-    const id = matchText.replace(/-v\d+(?::\d+)?$/, '');
-    const title = left <= 0
-      ? `"${id}" was shut down on ${info.shutdown}`
-      : `"${id}" shuts down on ${info.shutdown} (in ${left} day${left === 1 ? '' : 's'})`;
-    const message = left <= 0
-      ? `${rule.provider} shut down ${id} on ${info.shutdown}. Requests to it fail.`
-      : `${rule.provider} shuts down ${id} on ${info.shutdown}. After that, requests to it fail.`;
-    const fixParts = [];
-    if (info.to) fixParts.push(`Switch to "${info.to}" (${rule.provider}'s listed replacement).`);
-    else fixParts.push(`${rule.provider} names no one-to-one replacement. Pick a current model.`);
-    if (rule.fixNote) fixParts.push(rule.fixNote);
+/** Finding fields for a model ID that is used as a model setting. */
+function describeModel(rule, matchText, asOf, use, rel) {
+  const bare = matchText.replace(/-v\d+(?::\d+)?$/, '');
+  const id = rule.models.has(bare) ? bare : matchText;
+  const info = rule.models.get(id);
+  if (!info) return null;
+  const left = daysBetween(asOf, info.shutdown);
+  const model = { id, to: info.to, shutdown: info.shutdown, via: use.reseller || null };
+  const path = info.to ? `"${info.to}" (follows ${rule.provider}'s listed replacements)` : null;
+
+  if (use.reseller) {
+    // A cloud platform's copy of the model. The vendor's date does not apply there.
+    const when = left <= 0 ? `shut it down on ${info.shutdown}` : `shuts it down on ${info.shutdown}`;
     return {
-      severity, title, message, fix: fixParts.join(' '), note: rule.providerNote, date: info.shutdown, daysLeft: left,
-      model: { id, to: info.to, shutdown: info.shutdown },
-      // Cloud resellers (Bedrock IDs end in -v1:0) keep their own schedules, so never auto-apply there.
-      autofix: info.to ? { replacement: matchText.replace(id, info.to), safe: left <= 0 && id === matchText, note: rule.fixNote } : null,
+      severity: 'info',
+      title: `"${id}" through ${use.reseller}: ${rule.provider}'s own API ${when}`,
+      message: `${use.reseller} keeps its own end dates for ${rule.provider} models, so this call can keep working after ${rule.provider}'s date, or stop before it.`,
+      fix: `Look up the end date of "${id}" on ${use.reseller}.${path ? ` On ${rule.provider}'s own API the replacement is ${path}.` : ''}`,
+      note: null, date: null, daysLeft: null, model, autofix: null,
     };
   }
+
+  const title = left <= 0
+    ? `"${id}" was shut down on ${info.shutdown}`
+    : `"${id}" shuts down on ${info.shutdown} (in ${left} day${left === 1 ? '' : 's'})`;
+  const message = left <= 0
+    ? `${rule.provider} shut down ${id} on ${info.shutdown}. Requests to it fail.`
+    : `${rule.provider} shuts down ${id} on ${info.shutdown}. After that, requests to it fail.`;
+  const fixParts = [path ? `Switch to ${path}.` : `${rule.provider} names no one-to-one replacement. Pick a current model.`];
+  if (rule.fixNote) fixParts.push(rule.fixNote);
+  // Only swap the ID where it is the value of a model setting, and never in tests or fixtures,
+  // where another line may still expect the old value.
+  const canFix = info.to && use.fixable && !TEST_PATH.test(rel);
+  return {
+    severity: severityForDate(info.shutdown, asOf), title, message, fix: fixParts.join(' '),
+    note: rule.providerNote, date: info.shutdown, daysLeft: left, model,
+    autofix: canFix ? { replacement: matchText.replace(id, info.to), safe: left <= 0, note: rule.fixNote } : null,
+  };
+}
+
+/** Finding fields for a pattern rule. */
+function describe(rule, matchText, asOf) {
   const severity = rule.date ? severityForDate(rule.date, asOf) : rule.severity;
   let autofix = null;
   if (rule.autofix) {
@@ -100,6 +184,56 @@ export function scanText({ rel, kinds, text, rules, asOf = todayUTC(), deps = ne
   const findings = [];
   const projectHits = [];
   const starts = lineStarts(text);
+  const isCode = kinds.has('python') || kinds.has('js') || kinds.has('othercode');
+  const isPython = kinds.has('python');
+  const commentLine = commentLineRegex(rel, kinds);
+  const backtick = kinds.has('js') || /\.go$/i.test(rel);
+  // Which comment markers this file's language uses after code on the same line.
+  const ext = extname(rel).toLowerCase();
+  const trailing = {
+    hash: isPython ? 'any' : (kinds.has('shell') || kinds.has('docker') || kinds.has('deps') || HASH_EXT.has(ext)
+      || (kinds.has('config') && ext !== '.json' && ext !== '.xml')) && !kinds.has('js') ? 'word' : null,
+    slash: kinds.has('js') || (kinds.has('othercode') && !NO_SLASH_EXT.has(ext)) || ['.jsonc', '.tf', '.hcl'].includes(ext),
+    backtick,
+  };
+  // In a JSON file, a multi-line text stored in one string (an article, a code sample, a prompt)
+  // is content, not configuration. Secrets are still reported there.
+  const isJson = !lineMap && /\.jsonc?$/i.test(rel);
+  // Everything known about a line is worked out once, however many matches land on it.
+  const lineCache = new Map();
+  const lineInfo = (li) => {
+    let x = lineCache.get(li);
+    if (!x) {
+      const line = getLine(text, starts, li);
+      x = {
+        line,
+        ignoreSelf: parseIgnore(line),
+        ignorePrev: li > 0 ? parseIgnore(getLine(text, starts, li - 1)) : null,
+        comment: commentLine ? commentLine.test(line) : false,
+        commentStart: !lineMap && (trailing.hash || trailing.slash) ? trailingCommentStart(line, trailing) : -1,
+        spans: null,
+      };
+      lineCache.set(li, x);
+    }
+    return x;
+  };
+  const inStoredText = (x, col) => {
+    x.spans ??= jsonStringSpans(x.line);
+    let lo = 0;
+    let hi = x.spans.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const [from, to, nl] = x.spans[mid];
+      if (col <= from) hi = mid - 1;
+      else if (col > to) lo = mid + 1;
+      else return nl;
+    }
+    return false;
+  };
+  let lines = null;
+  let docLines = null;
+  let mentionsOpenAI = null;
+  const resellers = new Map();
   for (const rule of rules) {
     if (rule.unlessProject && rule.unlessProject.test(text)) projectHits.push(rule.id);
     let kindOk = false;
@@ -116,30 +250,76 @@ export function scanText({ rel, kinds, text, rules, asOf = todayUTC(), deps = ne
     if (rule.requires && !rule.requires.test(text)) continue;
     if (rule.unless && rule.unless.test(text)) continue;
 
-    for (const re of rule.patterns) {
+    // One rule can have several patterns for the same thing: report a line once.
+    const linesHit = rule.kind === 'rule' && rule.patterns.length > 1 ? new Set() : null;
+    // The same model named twice on one line (id: 'x', api_id: 'x') is one finding, unless both can be fixed.
+    const modelsHit = rule.kind === 'model' ? new Set() : null;
+    for (const { re, kinds: only } of rule.patterns) {
+      const linesBefore = linesHit ? new Set(linesHit) : null;
+      if (only) {
+        let ok = false;
+        for (const k of kinds) if (only.has(k)) { ok = true; break; }
+        if (!ok) continue;
+      }
       re.lastIndex = 0;
       let m;
       while ((m = re.exec(text))) {
         if (m[0].length === 0) { re.lastIndex++; continue; }
-        const at = rule.pointAt === 'end' ? m.index + m[0].length - 1 : m.index;
+        // A pattern that begins with "^\s*" can start on the blank line above: point at the first real character.
+        const lead = m[0].length - m[0].trimStart().length;
+        const at = rule.pointAt === 'end' ? m.index + m[0].length - 1 : m.index + lead;
         const li = lineIndexAt(starts, at);
-        const line = getLine(text, starts, li);
-        const prev = li > 0 ? getLine(text, starts, li - 1) : '';
-        if (ignored(rule.id, line, prev)) continue;
-        if (rule.kind === 'model' && COMMENT_LINE.test(line)) continue;
-        if (rule.unlessLine && rule.unlessLine.test(line)) continue;
-        const d = describe(rule, m[0], asOf);
+        const x = lineInfo(li);
+        const line = x.line;
+        const atCol = at - starts[li];
+        if (ignored(rule.id, x.ignoreSelf, x.ignorePrev)) continue;
+        if (!rule.inComments && (x.comment || (x.commentStart >= 0 && atCol > x.commentStart))) continue;
+        if (isPython) {
+          lines ??= text.split('\n');
+          docLines ??= tripleQuotedLines(lines);
+          // Docstrings and other triple-quoted text describe code, they don't run it.
+          if (rule.kind !== 'model' && !rule.inComments && docLines[li]) continue;
+        }
+        const view = viewOf(line, Math.max(0, Math.min(atCol, m.index - starts[li])), m[0].length);
+        if (rule.unlessLine && rule.unlessLine.test(view.text)) continue;
+        if (isJson && !rule.redact && inStoredText(x, atCol)) continue;
+        let d;
+        if (rule.kind === 'model') {
+          lines ??= text.split('\n');
+          const mode = !isCode ? 'data' : docLines && docLines[li] ? 'text' : 'code';
+          const bare = m[0].replace(/-v\d+(?::\d+)?$/, '');
+          const id = rule.models.has(bare) ? bare : m[0];
+          const use = classifyModelUse({ lines, li, line: view.text, col: view.col, matchText: m[0], id, mode, backtick });
+          if (!use) continue;
+          // "o1" and "o3" are too short to trust on their own: need a model setting or an OpenAI file.
+          if (id.length <= 3 && !use.keyed && !(mentionsOpenAI ??= /openai/i.test(text))) continue;
+          if (!use.reseller) {
+            if (!resellers.has(rule.provider)) resellers.set(rule.provider, fileReseller(rule.provider, text));
+            use.reseller = resellers.get(rule.provider);
+          }
+          d = describeModel(rule, m[0], asOf, use, rel);
+        } else d = describe(rule, m[0], asOf);
         if (!d) continue;
-        const col = Math.max(1, at - starts[li] + 1);
+        if (linesHit) {
+          if (linesBefore.has(li)) continue;
+          linesHit.add(li);
+        }
+        if (modelsHit) {
+          const key = `${li}:${d.model.id}:${d.model.via || ''}`;
+          if (!d.autofix && modelsHit.has(key)) continue;
+          modelsHit.add(key);
+        }
+        const col = Math.max(1, atCol + 1);
         const span = lineMap ? null : { offset: m.index, length: m[0].length };
-        findings.push(makeFinding(rule, d, rel, li + 1, col, m[0], line, span, lineMap));
+        const shown = line.length > LONG_LINE ? viewOf(line, atCol, 1) : { text: line, col: atCol };
+        findings.push(makeFinding(rule, d, rel, li + 1, col, m[0], shown.text, span, lineMap, shown.col + 1));
       }
     }
   }
   return { findings, projectHits };
 }
 
-function makeFinding(rule, d, rel, line, column, matchText, lineText, span, lineMap) {
+function makeFinding(rule, d, rel, line, column, matchText, lineText, span, lineMap, snippetCol = column) {
   let shownMatch = matchText;
   let snippet = lineText;
   if (rule.redact) {
@@ -169,7 +349,7 @@ function makeFinding(rule, d, rel, line, column, matchText, lineText, span, line
     cell,
     location,
     match: shownMatch,
-    snippet: trimSnippet(snippet, column),
+    snippet: trimSnippet(snippet, snippetCol),
     date: d.date || null,
     daysLeft: d.daysLeft ?? null,
     model: d.model || null,
@@ -219,7 +399,7 @@ export function scanProject(root, opts) {
       lineMap = nb.map;
     }
     const res = scanText({ rel: f.rel, kinds: f.kinds, text, rules, asOf, deps, lineMap });
-    findings.push(...res.findings);
+    for (const f of res.findings) findings.push(f); // not push(...): a huge file can exceed the argument limit
     res.projectHits.forEach((id) => projectHits.add(id));
   }
   for (const t of auxEnvTexts(root)) {

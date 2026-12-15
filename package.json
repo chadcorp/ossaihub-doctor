@@ -1,6 +1,6 @@
 {
   "name": "ossaihub-doctor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One-command checkup for AI projects: finds retired model IDs, removed AI library APIs, leaked keys, compromised packages and telemetry, then fixes what it can. Offline, zero dependencies.",
   "type": "module",
   "bin": {

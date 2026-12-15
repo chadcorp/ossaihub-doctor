@@ -1,0 +1,35 @@
+name: False alarm or wrong fix
+description: The doctor flagged something that is fine, suggested the wrong fix, or --fix changed something it should not have.
+title: "False alarm: "
+labels: ["false-positive"]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID
+      description: Shown in the "docs" link of the finding (the last part of the URL).
+      placeholder: "openai-gpt-4o-gpt-4-1"
+    validations:
+      required: true
+  - type: textarea
+    id: snippet
+    attributes:
+      label: The line that was flagged
+      description: The smallest snippet that triggers it, with the file name. Remove anything private.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is fine, or what the right fix is
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `npx ossaihub-doctor --version`.
+  - type: markdown
+    attributes:
+      value: "Until it is fixed you can silence the line with `# doctor-ignore: rule-id`."

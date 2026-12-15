@@ -27,7 +27,7 @@ for (const r of modelRules) {
 }
 rows.sort((a, b) => a.date.localeCompare(b.date));
 const calendar = [
-  '| Date | Provider | Models (snapshots grouped) | Replacement named by the provider |',
+  '| Date | Provider | Models (snapshots grouped) | Replacement on the provider\'s list |',
   '| --- | --- | --- | --- |',
   ...rows.map((row) => {
     const shown = row.list.filter((m) => !/-\d{4}-\d{2}-\d{2}$|-\d{8}$/.test(m.id) || row.list.length <= 2);
