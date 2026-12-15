@@ -1,49 +1,43 @@
 name: CI
-
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
-  workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
-  verify:
-    name: verify (py${{ matrix.python }} / ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+  test:
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python: ["3.9", "3.11", "3.12"]
+        node: ['18.17', '20', '22', '24']
     steps:
-      - uses: actions/checkout@v6
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          python-version: ${{ matrix.python }}
-
-      - name: Install dev deps (for crypto interop + schema cross-checks only)
-        run: python -m pip install --upgrade pip cryptography jsonschema
-
-      - name: Self-test (zero-dep pipeline, 75 assertions)
-        run: python -m warden selftest
-
-      - name: Verify committed signatures against the committed curator key
-        run: python -m warden verify-all
-
-      - name: Transparency log integrity
-        run: python -m warden audit
-
-      - name: Schema conformance of all artifacts
-        run: python tools/schema_check.py
-
-      - name: Scanner REJECTS the poisoned sample (must fail the scan)
-        shell: bash
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: node scripts/check-rules.js
+      - run: node scripts/gen-docs.js --check
+      - name: Doctor checks its own repo
+        run: node bin/ossaihub-doctor.js .
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the action on the demo app (expected to find problems)
+        id: demo
+        uses: ./
+        with:
+          path: examples/rotting-ai-app
+          fail-on: none
+          args: --as-of 2026-12-14
+      - name: Check the action's outputs
+        env:
+          SCORE: ${{ steps.demo.outputs.score }}
+          FINDINGS: ${{ steps.demo.outputs.findings }}
         run: |
-          if python -m warden scan skills/_samples/poisoned-weather; then
-            echo "::error::poisoned sample was NOT rejected"; exit 1
-          else
-            echo "poisoned sample correctly rejected"
-          fi
+          echo "score=$SCORE findings=$FINDINGS"
+          test "$FINDINGS" -gt 10
+          test -s ossaihub-doctor.sarif

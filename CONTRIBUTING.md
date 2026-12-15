@@ -1,237 +1,102 @@
-# Contributing to Warden
+# Contributing
 
-Warden vouches for a **curated few**, not a directory of many. Contributions are
-welcome — and held to that bar. A skill that ships here is content-addressed,
-signed by a curator who stands behind it, scanned at the door, and recorded in a
-public, append-only log. Nothing gets in silently.
+The most useful contribution is a **new or corrected rule**: a model that's being switched off, a library API that was removed, a default that leaks data. Rules are plain JSON, so you don't need to touch the engine.
 
-Trust is **a signal, not a guarantee.** We never claim "100% safe," and neither
-should any skill you submit.
+## The one hard requirement: a source
 
-If you have found a security issue in Warden itself (the scanner, the node, the
-signing path), **do not open a public issue** — follow responsible disclosure in
-[`SECURITY.md`](SECURITY.md).
+Every rule links to the page that proves it: a vendor deprecation page, a changelog, a release note, a security advisory. No source, no rule. Blog posts and social media threads are fine as extra context but not as the only source.
 
----
+## Add a model shutdown
 
-## How to submit a skill
-
-### 1. Lay out the bundle
-
-Every skill lives at `skills/<pack>/<name>/` and ships exactly these files:
-
-```
-skills/<pack>/<name>/
-├── SKILL.md               # the entrypoint — the instructions the agent follows
-├── skill.manifest.json    # the capability manifest (deny-by-default) + metadata
-└── tests/
-    └── test.json          # behavioral test cases for the skill
-```
-
-`<pack>` is one of the curated packs (`research-brain`, `build-brain`,
-`compliance-brain`) or a new pack you propose. `<name>` is lowercase kebab-case,
-3–50 characters. A curator's signature (`skill.sig.json`) is added at sign time —
-**you do not write it**, and you should not commit one.
-
-> Browse `skills/research-brain/idea-scout/` for a clean, minimal reference
-> bundle, and `skills/_samples/poisoned-weather/` for a deliberately malicious
-> one that the scanner is supposed to reject.
-
-### 2. Write the manifest (deny-by-default)
-
-`skill.manifest.json` **declares exactly what the skill may touch.** Anything not
-declared is denied at run time — "no network" means it cannot phone home, full
-stop. A clean, minimal manifest is itself a trust signal: a skill that asks for
-nothing can leak nothing, and scores higher for it.
-
-A minimal instruction skill (the common case) declares zero capabilities:
+Edit [`rules/models.json`](rules/models.json). Find the provider's group for that date, or add a group:
 
 ```json
 {
-  "warden_manifest_version": "1.0",
-  "name": "your-skill",
-  "pack": "research-brain",
-  "version": "1.0.0",
-  "title": "Your Skill",
-  "summary": "One sentence on what it does.",
-  "description": "A fuller paragraph for the catalog.",
-  "author": "Your Name",
-  "license": "Apache-2.0",
-  "kind": "instructions",
-  "entrypoint": "SKILL.md",
-  "sandbox_profile": "isolated-no-net",
-  "capabilities": {
-    "network": "none",
-    "filesystem_read": [],
-    "filesystem_write": [],
-    "shell": false,
-    "subprocess": false,
-    "secrets": false
-  },
-  "tests": ["tests/test.json"],
-  "tags": ["research", "ideation"]
-}
-```
-
-Required fields (all validated by `warden/manifest.py`): `warden_manifest_version`
-(`"1.0"`), `name`, `pack`, `version` (semver `MAJOR.MINOR.PATCH`), `title`,
-`summary`, `author`, `license`, `kind` (`instructions` or `code`), `entrypoint`,
-`sandbox_profile`, and `capabilities`.
-
-**Capability grammar:**
-
-- `network` — `"none"`, or a list of host globs (e.g. `["api.example.com"]`).
-- `filesystem_read` / `filesystem_write` — lists of path globs.
-- `shell`, `subprocess`, `secrets` — booleans.
-
-**Sandbox profiles** (the manifest's declared caps must fit the profile, or the
-node refuses to expose the skill):
-
-| Profile | Allows | Use for |
-| --- | --- | --- |
-| `isolated-no-net` | nothing (no net, fs, shell, secrets) | instruction skills — the default |
-| `net-allowlist` | network restricted to an explicit allowlist | skills that must call a named API |
-| `fs-scoped` | filesystem restricted to explicit path globs | skills that read/write declared paths |
-| `trusted-exec` | broad capability | discouraged — **trust score is capped at 70** |
-
-> Capability sandboxing for **code** skills (`kind: "code"`) runs in Phase 1. In
-> the Phase 0 reference node, skills are served as verified instructions; the
-> node does not execute skill code. The same policy engine (`warden/policy.py`)
-> that gates exposure today is what the Phase 1 sandbox will consult, so your
-> manifest is the real, enforced contract either way.
-
-### 3. Write tests
-
-`tests/test.json` declares behavioral cases — given an input, the skill output
-must contain certain strings:
-
-```json
-{
-  "skill": "research-brain/your-skill",
-  "cases": [
-    {
-      "name": "does the core thing",
-      "input": { "task": "a representative request" },
-      "expect_contains": ["expected phrase", "another phrase"],
-      "rationale": "why this case proves the skill works"
-    }
-  ]
-}
-```
-
-Declaring tests earns a small trust bump and is expected of a curated skill.
-
-### 4. Scan until clean
-
-Run the intake scanner against your bundle and fix everything it finds:
-
-```
-py -m warden scan skills/<pack>/<name>
-```
-
-The scanner is aligned to the OWASP Agentic Skills threat classes and checks for:
-**tool-poisoning** (hidden / injection instructions in skill text or schemas),
-**unsafe-exec** (`curl | sh`, `Invoke-Expression`, `os.system`, …),
-**ssrf-exfil** (cloud-metadata IP, raw-IP URLs, known exfil sinks),
-**secret-exfil** (credential access correlated with network egress in the same
-file), **obfuscation** (invisible / bidi / tag Unicode, long base64 / hex blobs),
-and **drift** — the heart of the thesis: the bundle *does* something its manifest
-says it *cannot*. A manifest that declares `network: "none"` next to a skill that
-tells the agent to POST your data somewhere is caught here.
-
-Verdicts: any un-waived **CRITICAL** ⇒ `reject` (a curator will not sign it); a
-**HIGH** or **MEDIUM** ⇒ `flag` (a curator reviews it); otherwise `pass`. Aim for
-a clean `pass`.
-
-### 5. A curator signs it
-
-You do not sign your own skill. A Warden curator, holding the private curator
-seed, runs:
-
-```
-py -m warden sign skills/<pack>/<name>
-```
-
-This re-scans, computes the content-address (pins a SHA-256 hash), computes the
-trust score, writes the Ed25519 signature, registers the skill, and appends an
-entry to the public transparency log. From then on, agents connect to the
-**hash**, not the name — which is what kills rug-pulls.
-
-Open a pull request with your bundle (no signature file). A curator reviews,
-scans cold, and signs on merge.
-
----
-
-## The `scan_allow` curator-waiver mechanism
-
-Sometimes a *legitimate* skill trips the scanner for a *good* reason. The classic
-case: a **security-review skill must name attack indicators** — credential-file
-paths, exfil-sink hostnames — as patterns to *recognize*, not to *use*. The
-scanner sees those strings and flags drift.
-
-Warden does not handle this by weakening the scanner. It handles it with an
-**accountable, signed, logged exception.** The manifest may carry a `scan_allow`
-block:
-
-```json
-"scan_allow": [
-  {
-    "class": "drift",
-    "reason": "This is a security-review skill; its instructions intentionally enumerate sensitive credential-file indicators as patterns to RECOGNIZE. It declares and uses no capabilities itself; the references are documentation, not behavior. Curator-acknowledged.",
-    "scope": "SKILL.md"
+  "id": "openai-gpt-4o-gpt-4-1",
+  "provider": "openai",
+  "title": "GPT-4o, GPT-4o mini, GPT-4.1 and GPT-4.1 mini shut down on 2027-01-14",
+  "shutdown": "2027-01-14",
+  "learn": ["/glossary/gpt-4o/"],
+  "models": {
+    "gpt-4o": "gpt-6-luna",
+    "gpt-4o-2024-08-06": "gpt-6-luna",
+    "gpt-4o-legacy-snapshot": { "to": "gpt-6-luna", "shutdown": "2026-10-23" },
+    "some-model-with-no-replacement": null
   }
-]
+}
 ```
 
-What a waiver does and does not do:
+- `models` maps each ID (and each dated snapshot) to the replacement the **provider** names. Use `null` if they name none. Don't pick a replacement yourself.
+- If the named replacement has itself shut down, follow the provider's chain to the next one. `scripts/check-rules.js` fails if a replacement is already retired.
+- The group's `source` defaults to the provider's deprecation page in `providers`. Set `source` on the group when it comes from somewhere else.
+- The tests check that every ID is detected as exactly itself (so `gpt-4o-mini` never matches `gpt-4o`).
 
-- It **downgrades** matching findings of that class from their severity to
-  `ACK` (acknowledged) — they stay **visible**, never silent, and never
-  auto-reject.
-- It requires a **written reason.** That reason is covered by the curator's
-  signature and recorded in the public transparency log. An exception nobody can
-  see is not allowed.
-- **It costs trust score.** Waived findings carry a penalty in
-  `warden/trust.py` — exceptions are not free. A skill leaning on waivers will
-  carry a lower grade, and that grade is visible to every agent.
+## Add an API, library, security or privacy rule
 
-See `skills/compliance-brain/secret-sentinel/skill.manifest.json` for a real,
-justified waiver. It is also why that skill ships as `PROVISIONAL C/79` rather
-than an `A` — the waiver is honest, and the score reflects it.
+Edit [`rules/rules.json`](rules/rules.json):
 
-A waiver is the *only* sanctioned way past a finding. Do not obfuscate, do not
-restructure to dodge a detector, and do not ask a curator to relax the scanner.
-Name it, justify it, and let it cost what it costs.
+```json
+{
+  "id": "qdrant-search-removed",
+  "title": "qdrant-client search() was removed",
+  "category": "library",
+  "severity": "error",
+  "files": ["python"],
+  "requires": "qdrant_client",
+  "pattern": ["\\.search\\s*\\(\\s*collection_name\\s*="],
+  "message": "Current qdrant-client releases have no search(): calls raise AttributeError.",
+  "fix": "Use client.query_points(collection_name, query=vector, limit=k).points.",
+  "learn": ["/code/qdrant-hybrid-search-rrf/"],
+  "source": "https://github.com/qdrant/qdrant-client/releases",
+  "checked": "2026-12-14",
+  "examples": {
+    "bad": ["from qdrant_client import QdrantClient\nhits = client.search(collection_name=\"docs\", query_vector=v)"],
+    "good": ["from qdrant_client import QdrantClient\nhits = client.query_points(collection_name=\"docs\", query=v).points"]
+  }
+}
+```
 
----
+| Field | Meaning |
+| --- | --- |
+| `id` | kebab-case, unique. Becomes the page `ossaihub.com/doctor/<id>/`. |
+| `category` | `security`, `api`, `library`, `testing` or `privacy`. |
+| `severity` | `critical`, `error` (broken now), `warn` (breaks soon or risky), `info`. Leave it out and set `date` for a shutdown: severity then follows the date (past = error, within 90 days = warn, later = info). |
+| `files` | Which files to scan: `python`, `js`, `othercode`, `code` (all three), `config`, `docker`, `deps`, `shell`, `notebook`, or `any`. |
+| `pattern` | A regex or a list of regexes. `flags` adds regex flags (`i`, `m`). |
+| `requires` | Regex that must also appear in the same file (for example the library's import). |
+| `unless` | Regex that turns the rule off for the file if found anywhere in it. |
+| `unlessLine` | Regex that turns the rule off for a matching line. |
+| `unlessProject` | Regex that turns the rule off if found anywhere in the project (including root `.env` files). Used for telemetry opt-outs. |
+| `whenDep` | `{ "openai": ">=3.0.0" }`. Only fires when the project's pinned version matches. An unknown version counts as a match. |
+| `path` | Regex: only scan files whose path matches. |
+| `pathPattern` | Regex: the file's existence is itself the finding (for example `promptfooconfig.yaml`). |
+| `once` | Report only the first hit per file. |
+| `pointAt` | `"end"` points the finding at the end of the match instead of the start. |
+| `redact` | Mask the matched text in every output (for secrets). |
+| `autofix` | `{ "find": "regex", "replace": "text", "safe": true, "note": "..." }`. `safe: true` only if the fix can't break code that works today. |
+| `optOut` | For telemetry rules: the env line that turns it off (used by `--telemetry-env`). |
+| `learn` | At least one page on ossaihub.com (`/glossary/...`, `/code/...`, `/tool/...`). |
+| `examples` | At least one `bad` example the rule must catch and one `good` example it must ignore. Use `{ "file": "docker-compose.yml", "text": "..." }` to test a specific file type. |
 
-## Code style
+Keep `message` to what breaks and when, and `fix` to what to do. Plain sentences, no marketing.
 
-The `warden/` package is **pure Python standard library — zero third-party
-dependencies.** This is a hard rule, not a preference. It is what lets the node
-run anywhere, be audited end to end, and honestly claim "nothing leaves your
-box."
+Fake API keys in examples must never be real keys. If a fake key still matches a provider's exact format (Google's `AIza...` keys, for example), write its first letter as a JSON escape (`\u0041Iza...`) so secret scanners don't flag the rule file. Tools that rewrite the JSON can undo the escape, so check `git diff` before committing.
 
-- No `pip install` anything into `warden/`. If you reach for a dependency, that is
-  a design discussion first, not a PR.
-- Target Python 3.8+.
-- The canonical JSON Schemas in `schema/` (`skill-manifest`, `signature`,
-  `transparency-log-entry`, `trust-score`) are the contract for editors and CI.
-  If you change a manifest or signature shape, keep the schema and the
-  hand-rolled validator in `warden/manifest.py` in sync.
-- Run the zero-dependency self-test before you push:
+## Check your change
 
-  ```
-  py -m warden selftest
-  ```
+```bash
+npm test                      # every rule against its own examples
+node scripts/check-rules.js   # schema, dates, replacement chains
+node scripts/gen-docs.js      # refresh the README tables
+node bin/ossaihub-doctor.js --explain your-rule-id
+```
 
----
+Please run the doctor on a real project that uses the library before opening a pull request, and mention any false positives you saw.
 
-## Responsible disclosure
+## Engine changes
 
-Found a way to slip a malicious skill past the scanner, forge a signature, or
-break the node's verification? That is exactly the kind of thing we want to know
-about privately first. **Do not file a public issue.** See
-[`SECURITY.md`](SECURITY.md) for the disclosure process. Warden is "the trusted
-brand," so a quiet report and a coordinated fix protect every user; a public
-zero-day does not.
+The engine is plain Node.js with no dependencies, and it should stay that way so `npx ossaihub-doctor` starts instantly and can't pull in a compromised package. Supported Node versions are in `package.json` `engines` and tested in CI.
+
+## Reporting a false positive
+
+[Open an issue](https://github.com/chadcorp/ossaihub-doctor/issues/new) with the rule ID and the smallest snippet that triggers it. Until it's fixed, silence the line with `# doctor-ignore: rule-id`.

@@ -1,0 +1,8 @@
+- id: ossaihub-doctor
+  name: ossaihub doctor
+  description: Find retired AI model IDs, removed AI library APIs, leaked keys and compromised packages.
+  entry: ossaihub-doctor
+  language: node
+  pass_filenames: false
+  always_run: true
+  minimum_pre_commit_version: '3.0.0'

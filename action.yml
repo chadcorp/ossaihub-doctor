@@ -1,0 +1,85 @@
+name: 'ossaihub doctor'
+description: 'Find retired AI model IDs, removed AI library APIs, leaked keys, compromised packages and telemetry in your repo.'
+author: 'OSS AI Hub'
+branding:
+  icon: 'activity'
+  color: 'green'
+
+inputs:
+  path:
+    description: 'Folder to scan, relative to the workspace.'
+    required: false
+    default: '.'
+  fail-on:
+    description: 'Fail the step at this level or above: critical, error, warn, info, none.'
+    required: false
+    default: 'error'
+  sarif-file:
+    description: 'Write a SARIF report here (for github/codeql-action/upload-sarif). Empty to skip.'
+    required: false
+    default: 'ossaihub-doctor.sarif'
+  summary:
+    description: 'Add a Markdown report to the job summary (true/false).'
+    required: false
+    default: 'true'
+  args:
+    description: 'Extra command-line options, for example "--disable telemetry-streamlit --as-of 2027-02-01".'
+    required: false
+    default: ''
+
+outputs:
+  score:
+    description: 'Health score, 0-100.'
+    value: ${{ steps.doctor.outputs.score }}
+  grade:
+    description: 'healthy, needs care, sick or critical.'
+    value: ${{ steps.doctor.outputs.grade }}
+  findings:
+    description: 'Number of findings.'
+    value: ${{ steps.doctor.outputs.findings }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: doctor
+      shell: bash
+      env:
+        DOCTOR_PATH: ${{ inputs.path }}
+        DOCTOR_FAIL_ON: ${{ inputs.fail-on }}
+        DOCTOR_SARIF: ${{ inputs.sarif-file }}
+        DOCTOR_SUMMARY: ${{ inputs.summary }}
+        DOCTOR_ARGS: ${{ inputs.args }}
+        FORCE_COLOR: '1'
+      run: |
+        set -uo pipefail
+        if ! command -v node >/dev/null; then
+          echo "::error::ossaihub-doctor needs Node.js 18.17+. Add actions/setup-node before this step."
+          exit 2
+        fi
+        doctor=("node" "$GITHUB_ACTION_PATH/bin/ossaihub-doctor.js" "$DOCTOR_PATH")
+        read -r -a extra <<< "$DOCTOR_ARGS"
+
+        # 1. Human-readable report in the log; remember the exit code for the end.
+        "${doctor[@]}" "${extra[@]}" --fail-on "$DOCTOR_FAIL_ON"
+        code=$?
+        if [ "$code" -ge 2 ]; then exit "$code"; fi
+
+        # 2. Job summary.
+        if [ "$DOCTOR_SUMMARY" = "true" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          "${doctor[@]}" "${extra[@]}" --markdown --fail-on none >> "$GITHUB_STEP_SUMMARY" || true
+        fi
+
+        # 3. SARIF for code scanning.
+        if [ -n "$DOCTOR_SARIF" ]; then
+          "${doctor[@]}" "${extra[@]}" --sarif --fail-on none --output "$DOCTOR_SARIF" || true
+        fi
+
+        # 4. Step outputs.
+        json="$("${doctor[@]}" "${extra[@]}" --json --fail-on none)" || true
+        node -e '
+          const r = JSON.parse(process.argv[1]);
+          const out = require("fs");
+          out.appendFileSync(process.env.GITHUB_OUTPUT, `score=${r.score}\ngrade=${r.grade}\nfindings=${r.findings.length}\n`);
+        ' "$json" || true
+
+        exit "$code"

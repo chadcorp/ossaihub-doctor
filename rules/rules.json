@@ -1,0 +1,2312 @@
+{
+ "checked": "2026-12-14",
+ "about": "API, library, security, privacy and testing rules. Every rule names its source and the date it was checked. examples.bad must trigger the rule and examples.good must not; the test suite enforces both.",
+ "rules": [
+  {
+   "id": "litellm-compromised-release",
+   "title": "A compromised LiteLLM release is pinned",
+   "category": "security",
+   "severity": "critical",
+   "files": [
+    "deps",
+    "docker",
+    "config",
+    "shell"
+   ],
+   "pattern": [
+    "\\blitellm(?:\\[[^\\]\\n]*\\])?\\s*(?:===?|@)\\s*v?(?:1\\.82\\.[78]|1\\.107\\.0)(?![\\w.])",
+    "\\blitellm[\"']?\\s*[:=]\\s*\\{?\\s*(?:version\\s*=\\s*)?[\"'][=^~ ]*(?:1\\.82\\.[78]|1\\.107\\.0)[\"']",
+    "name\\s*=\\s*\"litellm\"\\s*\\r?\\nversion\\s*=\\s*\"(?:1\\.82\\.[78]|1\\.107\\.0)\"",
+    "(?:berriai/litellm(?:-database|-non_root)?|litellm/litellm):v1\\.107\\.0\\b"
+   ],
+   "message": "litellm 1.82.7 and 1.82.8 (March 2026) and 1.107.0 (October 2026, PyPI wheels and Docker images) shipped credential-stealing malware. 1.107.0 runs on every Python start through a .pth file, even if your code never imports litellm.",
+   "fix": "Pin a clean release (1.82.6 or earlier, or 1.106.4, or a later verified release). On any machine that installed a bad version: delete litellm_init.pth, cook.pth, cook.py and sitecustomize.py from site-packages, rebuild the environment, and rotate every credential that machine could reach.",
+   "autofix": {
+    "find": "1\\.82\\.[78]|1\\.107\\.0",
+    "replace": "1.106.4",
+    "safe": true,
+    "note": "Pins litellm 1.106.4. You still need to clean the machine and rotate credentials."
+   },
+   "learn": [
+    "/glossary/supply-chain-risk/",
+    "/tool/litellm/",
+    "/code/litellm-multi-provider-router/"
+   ],
+   "source": "https://www.stepsecurity.io/blog/litellm-1-107-0-compromised-pypi-backdoored-wheels-credential-stealer",
+   "sources": [
+    "https://osv.dev/vulnerability/PYSEC-2026-2",
+    "https://docs.litellm.ai/blog/security-update-march-2026"
+   ],
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "requirements.txt",
+      "text": "openai==3.68.0\nlitellm==1.82.8\n"
+     },
+     {
+      "file": "requirements.txt",
+      "text": "litellm[proxy]==1.107.0"
+     },
+     {
+      "file": "uv.lock",
+      "text": "[[package]]\nname = \"litellm\"\nversion = \"1.107.0\"\n"
+     },
+     {
+      "file": "docker-compose.yml",
+      "text": "services:\n  proxy:\n    image: ghcr.io/berriai/litellm:v1.107.0\n"
+     }
+    ],
+    "good": [
+     {
+      "file": "requirements.txt",
+      "text": "litellm==1.106.4\n"
+     },
+     {
+      "file": "requirements.txt",
+      "text": "litellm==1.82.6\n"
+     },
+     {
+      "file": "requirements.txt",
+      "text": "litellm==1.107.01\n"
+     }
+    ]
+   }
+  },
+  {
+   "id": "hardcoded-ai-api-key",
+   "title": "An AI provider API key is written in the code",
+   "category": "security",
+   "severity": "critical",
+   "files": [
+    "code",
+    "config",
+    "docker",
+    "shell"
+   ],
+   "pattern": [
+    "\\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{24,}",
+    "\\bsk-ant-(?:api|admin)\\d{2}-[A-Za-z0-9_-]{24,}",
+    "\\bsk-or-v1-[a-f0-9]{48,}",
+    "\\bsk-[A-Za-z0-9]{48}\\b",
+    "\\bAIza[0-9A-Za-z_-]{35}\\b",
+    "\\bhf_[A-Za-z0-9]{34,}\\b",
+    "\\bgsk_[A-Za-z0-9]{40,}\\b",
+    "\\br8_[A-Za-z0-9]{37}\\b",
+    "\\btvly-(?:dev-)?[A-Za-z0-9]{24,}\\b"
+   ],
+   "unlessLine": "(?i)x{6,}|your[_-]?(?:api[_-]?)?key|example|placeholder|dummy|fake|redacted|<[^>]*>|\\.\\.\\.",
+   "redact": true,
+   "message": "A live-looking API key (OpenAI, Anthropic, OpenRouter, Google, Hugging Face, Groq, Replicate or Tavily format) is committed to the repository. Anyone who can read the repo or its history can spend on your account.",
+   "fix": "Revoke the key in the provider's dashboard now (deleting the line does not remove it from git history), then load keys from environment variables or a secret manager.",
+   "learn": [
+    "/code/secret-management-doppler/",
+    "/code/docker-secrets-and-vault-integration/"
+   ],
+   "source": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "client = OpenAI(api_key=\"sk-proj-Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zAb7cDe0fGh3i\")",
+     "ANTHROPIC_API_KEY = 'sk-ant-api03-Zx9Yw8Vu7Ts6Rq5Po4Nm3Lk2Ji1Hg0Fe9Dc8Ba7'",
+     {
+      "file": "app.ts",
+      "text": "const key = \"\u0041Izau8jzPde0IgxLd6GncfBAepfJBd0Kh8oOOL8\";"
+     }
+    ],
+    "good": [
+     "client = OpenAI(api_key=os.environ[\"OPENAI_API_KEY\"])",
+     "OPENAI_API_KEY = 'sk-proj-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'",
+     "key = 'sk-ant-api03-your-key-here-xxxxxxxxxxxxxxxxxxxx'"
+    ]
+   }
+  },
+  {
+   "id": "ai-key-in-browser-bundle",
+   "title": "An AI API key is exposed to the browser",
+   "category": "security",
+   "severity": "critical",
+   "files": [
+    "js",
+    "config",
+    "docker",
+    "shell"
+   ],
+   "pattern": [
+    "\\b(?:NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|NUXT_PUBLIC|PUBLIC|GATSBY)_[A-Z0-9_]*(?:OPENAI|ANTHROPIC|CLAUDE|GEMINI|GOOGLE_AI|GOOGLE_GENERATIVE|GROQ|MISTRAL|COHERE|OPENROUTER|TOGETHER|REPLICATE|HUGGINGFACE|HF|DEEPSEEK|XAI|PERPLEXITY|FIREWORKS)[A-Z0-9_]*(?:KEY|TOKEN|SECRET)\\b",
+    "\\bdangerouslyAllowBrowser\\s*:\\s*true\\b"
+   ],
+   "message": "Environment variables with a public prefix (NEXT_PUBLIC_, VITE_, REACT_APP_, EXPO_PUBLIC_ ...) are copied into the JavaScript bundle, and dangerouslyAllowBrowser: true runs the SDK in the browser. Either way every visitor can read your key.",
+   "fix": "Call the model from a server route or edge function that holds the key, and have the browser call that route.",
+   "learn": [
+    "/code/vercel-ai-sdk-streaming-typescript/",
+    "/code/express-js-llm-api/"
+   ],
+   "source": "https://nextjs.org/docs/app/guides/environment-variables",
+   "sources": [
+    "https://github.com/openai/openai-node"
+   ],
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "lib/ai.ts",
+      "text": "const client = new OpenAI({ apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY });"
+     },
+     {
+      "file": ".env.example",
+      "text": "VITE_ANTHROPIC_API_KEY="
+     },
+     {
+      "file": "chat.js",
+      "text": "new Anthropic({ apiKey, dangerouslyAllowBrowser: true })"
+     }
+    ],
+    "good": [
+     {
+      "file": "lib/ai.ts",
+      "text": "const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });"
+     },
+     {
+      "file": ".env.example",
+      "text": "NEXT_PUBLIC_SITE_URL=https://example.com"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ollama-exposed-without-auth",
+   "title": "Ollama is reachable from other machines without authentication",
+   "category": "security",
+   "severity": "warn",
+   "files": [
+    "docker",
+    "config",
+    "shell"
+   ],
+   "pattern": [
+    "\\bOLLAMA_HOST\\s*[=:]\\s*[\"']?(?:https?://)?(?:0\\.0\\.0\\.0|\\[?::\\]?)(?::11434)?\\b",
+    "(?<![\\d.:\\w])(?:0\\.0\\.0\\.0:)?11434:11434\\b"
+   ],
+   "message": "Ollama's HTTP API has no login. Anyone who can reach port 11434 can run your models, pull new ones and delete them. Docker publishes \"11434:11434\" on every network interface, not just localhost.",
+   "fix": "Publish the port on localhost only (\"127.0.0.1:11434:11434\"), or keep Ollama on a private Docker network and put a reverse proxy with authentication in front of it.",
+   "autofix": {
+    "find": "(?:0\\.0\\.0\\.0:)?11434:11434",
+    "replace": "127.0.0.1:11434:11434",
+    "safe": false,
+    "note": "Other machines can no longer reach Ollama directly. Containers on the same Compose network still can."
+   },
+   "learn": [
+    "/code/nginx-llm-proxy/",
+    "/code/ollama-docker-stack/",
+    "/glossary/ollama/"
+   ],
+   "source": "https://docs.ollama.com/faq",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "docker-compose.yml",
+      "text": "services:\n  ollama:\n    image: ollama/ollama\n    ports:\n      - \"11434:11434\"\n"
+     },
+     {
+      "file": "Dockerfile",
+      "text": "ENV OLLAMA_HOST=0.0.0.0\n"
+     },
+     {
+      "file": "start.sh",
+      "text": "docker run -d -p 11434:11434 ollama/ollama"
+     }
+    ],
+    "good": [
+     {
+      "file": "docker-compose.yml",
+      "text": "services:\n  ollama:\n    ports:\n      - \"127.0.0.1:11434:11434\"\n"
+     },
+     {
+      "file": "Dockerfile",
+      "text": "ENV OLLAMA_HOST=127.0.0.1\n"
+     }
+    ]
+   }
+  },
+  {
+   "id": "sql-agent-write-access",
+   "title": "An LLM SQL agent may be able to change or delete data",
+   "category": "security",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "pattern": "\\b(?:create_sql_agent|SQLDatabaseToolkit|SQLDatabaseChain|QuerySQLDataBaseTool|QuerySQLDatabaseTool)\\s*\\(",
+   "unless": "mode=ro|read_?only|set_authorizer|HumanInTheLoopMiddleware|interrupt_before",
+   "message": "The agent runs whatever SQL the model writes. In our own tests the old LangChain SQLDatabase tool executed a DELETE. A prompt injection in a row or a document can do the same.",
+   "fix": "Connect with a read-only database user (or SQLite mode=ro plus an authorizer), cap rows and time, and require human approval before any write.",
+   "learn": [
+    "/code/langchain-sql-database-agent/",
+    "/code/mcp-sql-readonly-server/",
+    "/glossary/text-to-sql/",
+    "/glossary/lethal-trifecta/"
+   ],
+   "source": "https://docs.langchain.com/oss/python/langchain/sql-agent",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from langchain_community.agent_toolkits import create_sql_agent\nagent = create_sql_agent(llm, db=db)",
+     "toolkit = SQLDatabaseToolkit(db=db, llm=llm)"
+    ],
+    "good": [
+     "db = SQLDatabase.from_uri(\"sqlite:///file:app.db?mode=ro&uri=true\")\nagent = create_sql_agent(llm, db=db)"
+    ]
+   }
+  },
+  {
+   "id": "smolagents-local-executor",
+   "title": "smolagents runs model-written code on this machine",
+   "category": "security",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "requires": "smolagents",
+   "pattern": "\\bCodeAgent\\s*\\(",
+   "unless": "executor_type\\s*=\\s*[\"'](?:docker|e2b|modal|blaxel|wasm)[\"']",
+   "message": "CodeAgent uses the local Python executor unless you choose another one. The local executor limits imports but is not a sandbox: model-written code runs with your user's files, network and credentials.",
+   "fix": "Pass executor_type=\"docker\" (or e2b, modal, blaxel) and keep secrets out of the container environment.",
+   "learn": [
+    "/code/smolagents-code-agent/",
+    "/code/sandboxed-code-executor-docker/",
+    "/glossary/code-sandbox/"
+   ],
+   "source": "https://huggingface.co/docs/smolagents/tutorials/secure_code_execution",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from smolagents import CodeAgent, LiteLLMModel\nagent = CodeAgent(tools=[], model=model)"
+    ],
+    "good": [
+     "from smolagents import CodeAgent\nagent = CodeAgent(tools=[], model=model, executor_type=\"docker\")"
+    ]
+   }
+  },
+  {
+   "id": "langchain-dangerous-code-execution",
+   "title": "A LangChain tool is allowed to run model-written code",
+   "category": "security",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "pattern": [
+    "\\ballow_dangerous_code\\s*=\\s*True\\b",
+    "\\ballow_dangerous_requests\\s*=\\s*True\\b",
+    "\\bPython(?:Ast)?REPLTool\\s*\\("
+   ],
+   "message": "These switches let the model execute Python or send arbitrary HTTP requests from your process. A prompt injection in any input the agent reads can use them. CVE-2026-27966 (Langflow's CSV agent hardcoding allow_dangerous_code=True) is exactly this.",
+   "fix": "Run code tools in a sandbox (container, E2B, gVisor) without your credentials, or remove the tool.",
+   "learn": [
+    "/code/sandboxed-code-executor-docker/",
+    "/glossary/code-sandbox/",
+    "/glossary/prompt-injection/"
+   ],
+   "source": "https://www.miggo.io/vulnerability-database/cve/CVE-2026-27966",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "agent = create_pandas_dataframe_agent(llm, df, allow_dangerous_code=True)",
+     "tools = [PythonREPLTool()]"
+    ],
+    "good": [
+     "agent = create_pandas_dataframe_agent(llm, df)"
+    ]
+   },
+   "sources": [
+    "https://docs.langchain.com/oss/python/security-policy"
+   ]
+  },
+  {
+   "id": "mcp-server-unpinned-npx",
+   "title": "An MCP server is launched with npx -y and no version",
+   "category": "security",
+   "severity": "warn",
+   "files": [
+    "config"
+   ],
+   "path": "(?:^|/)(?:\\.?mcp[^/]*\\.json|claude_desktop_config\\.json|\\.cursor/mcp\\.json|\\.vscode/mcp\\.json)$",
+   "pattern": "\"(?:-y|--yes)\"\\s*,\\s*\"(?:@[\\w.-]+/)?[\\w.-]+\"",
+   "message": "npx -y installs whatever version is newest at launch and runs it with your agent's access. If that package or its maintainer account is hijacked, the next start runs the attacker's code.",
+   "fix": "Pin an exact version (\"@scope/server@1.4.2\") and review updates on purpose.",
+   "learn": [
+    "/glossary/supply-chain-risk/",
+    "/glossary/mcp-server/",
+    "/glossary/agent-skill-supply-chain/"
+   ],
+   "source": "https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": ".mcp.json",
+      "text": "{\"mcpServers\": {\"fs\": {\"command\": \"npx\", \"args\": [\"-y\", \"@modelcontextprotocol/server-filesystem\", \"/tmp\"]}}}"
+     }
+    ],
+    "good": [
+     {
+      "file": ".mcp.json",
+      "text": "{\"mcpServers\": {\"fs\": {\"command\": \"npx\", \"args\": [\"-y\", \"@modelcontextprotocol/server-filesystem@2026.11.2\", \"/tmp\"]}}}"
+     }
+    ]
+   }
+  },
+  {
+   "id": "gradio-public-share-link",
+   "title": "A Gradio app opens a public share link",
+   "category": "security",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "pattern": "\\.launch\\s*\\([^)]*\\bshare\\s*=\\s*True",
+   "unless": "\\bauth\\s*=",
+   "message": "share=True publishes your app on a public gradio.live URL. Anyone with the link can use it, and every model call is billed to you.",
+   "fix": "Remove share=True, or add auth=(user, password) or an auth function.",
+   "learn": [
+    "/code/gradio-authentication-with-sessions/",
+    "/glossary/gradio/"
+   ],
+   "source": "https://www.gradio.app/guides/sharing-your-app",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "demo.launch(share=True)"
+    ],
+    "good": [
+     "demo.launch()",
+     "demo.launch(share=True, auth=(\"admin\", os.environ[\"PW\"]))"
+    ]
+   },
+   "pointAt": "end"
+  },
+  {
+   "id": "torch-load-pickle",
+   "title": "torch.load is told to unpickle arbitrary objects",
+   "category": "security",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "pattern": "\\bweights_only\\s*=\\s*False\\b",
+   "message": "weights_only=False makes torch.load run Python's pickle, which can execute code hidden in a checkpoint. Downloaded checkpoints are a known attack path.",
+   "fix": "Load with weights_only=True (the default since PyTorch 2.6) or switch the file to safetensors.",
+   "learn": [
+    "/glossary/safetensors/",
+    "/glossary/supply-chain-risk/"
+   ],
+   "source": "https://docs.pytorch.org/docs/stable/generated/torch.load.html",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "state = torch.load(path, weights_only=False)"
+    ],
+    "good": [
+     "state = torch.load(path, weights_only=True)"
+    ]
+   }
+  },
+  {
+   "id": "letta-retired-python-server",
+   "title": "Letta's Python server and V1 SDK are retired",
+   "category": "security",
+   "severity": "warn",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "pattern": [
+    "^\\s*from letta_client import",
+    "^\\s*from letta import (?:create_client|RESTClient|LocalClient)",
+    "^\\s*letta-client\\b"
+   ],
+   "flags": "m",
+   "message": "Letta retired its Python V1 server: it is unsupported and gets no security fixes. The V1 Python SDK (letta-client) is being deprecated and has no self-hosting path.",
+   "fix": "Move to the TypeScript Letta Agent SDK (@letta-ai/letta-agent-sdk) with Letta Code, or another memory framework.",
+   "learn": [
+    "/glossary/memgpt/",
+    "/tool/letta-letta-ai-2/",
+    "/code/mem0-personal-assistant-memory/"
+   ],
+   "source": "https://github.com/letta-ai/letta",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from letta_client import Letta\nclient = Letta(base_url=\"http://localhost:8283\")",
+     {
+      "file": "requirements.txt",
+      "text": "letta-client==1.12.1\n"
+     }
+    ],
+    "good": [
+     "from mem0 import Memory"
+    ]
+   }
+  },
+  {
+   "id": "openai-assistants-api-shutdown",
+   "title": "OpenAI Assistants API was shut down on 2026-08-26",
+   "category": "api",
+   "date": "2026-08-26",
+   "files": [
+    "python",
+    "js"
+   ],
+   "requires": "openai",
+   "pattern": "\\bbeta\\.(?:assistants|threads)\\.",
+   "message": "The Assistants API (assistants, threads, runs) was shut down. These calls fail.",
+   "fix": "Move to the Responses API with the Conversations API (client.conversations.create, responses.create(conversation=...)). Vector stores are client.vector_stores now.",
+   "learn": [
+    "/glossary/assistants-api/",
+    "/code/openai-assistants-api-quickstart/",
+    "/code/openai-agents-sdk-handoffs/"
+   ],
+   "source": "https://developers.openai.com/api/docs/deprecations",
+   "sources": [
+    "https://developers.openai.com/api/docs/assistants/migration"
+   ],
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from openai import OpenAI\nassistant = client.beta.assistants.create(model=\"gpt-6-luna\")",
+     {
+      "file": "a.ts",
+      "text": "import OpenAI from 'openai';\nconst run = await openai.beta.threads.runs.create(threadId, {});"
+     }
+    ],
+    "good": [
+     "from openai import OpenAI\nconv = client.conversations.create()"
+    ]
+   }
+  },
+  {
+   "id": "openai-fine-tuning-api-shutdown",
+   "title": "OpenAI's self-serve fine-tuning API shuts down on 2026-12-15",
+   "category": "api",
+   "date": "2026-12-15",
+   "files": [
+    "python",
+    "js"
+   ],
+   "requires": "openai",
+   "pattern": "\\bfine_tuning\\.(?:jobs|checkpoints|alpha)\\b|\\bfineTuning\\.(?:jobs|checkpoints|alpha)\\b",
+   "message": "OpenAI stops accepting self-serve fine-tuning jobs and removes the /v1/fine_tuning endpoints (jobs, events, checkpoints, graders). Existing ft: models keep answering until their base model shuts down.",
+   "fix": "Plan to train open-weight models yourself (TRL, Unsloth, Axolotl) or use another provider's tuning service. Note your ft: model's base shutdown date.",
+   "learn": [
+    "/code/openai-fine-tune-pipeline/",
+    "/code/huggingface-trl-sft/",
+    "/code/lora-finetune-unsloth/",
+    "/glossary/fine-tuning/"
+   ],
+   "source": "https://developers.openai.com/api/docs/deprecations",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import openai\njob = client.fine_tuning.jobs.create(training_file=f.id, model=\"gpt-4.1-mini\")"
+    ],
+    "good": [
+     "import openai\nresp = client.responses.create(model=\"gpt-6-luna\", input=\"hi\")"
+    ]
+   }
+  },
+  {
+   "id": "openai-saved-prompts-shutdown",
+   "title": "OpenAI reusable prompt objects were shut down on 2026-11-30",
+   "category": "api",
+   "date": "2026-11-30",
+   "files": [
+    "code",
+    "config"
+   ],
+   "pattern": "\\bpmpt_[A-Za-z0-9]{8,}",
+   "message": "The /v1/prompts endpoint and reusable prompt objects (pmpt_... IDs) are gone. Requests that reference them fail.",
+   "fix": "Move the prompt text into your code or a versioned file in your repo.",
+   "learn": [
+    "/code/prompt-versioning-with-rollback/",
+    "/code/prompt-template-manager/"
+   ],
+   "source": "https://developers.openai.com/api/docs/deprecations",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "resp = client.responses.create(prompt={\"id\": \"pmpt_68b0a1c2d3e4f5\", \"version\": \"3\"})"
+    ],
+    "good": [
+     "resp = client.responses.create(instructions=SYSTEM_PROMPT, input=q)"
+    ]
+   }
+  },
+  {
+   "id": "openai-evals-api-shutdown",
+   "title": "OpenAI Evals API was shut down on 2026-11-30",
+   "category": "api",
+   "date": "2026-11-30",
+   "files": [
+    "python",
+    "js"
+   ],
+   "requires": "openai",
+   "pattern": "\\b(?:client|openai)\\.evals\\.(?:create|runs|retrieve|list|update|delete)\\b",
+   "message": "The Evals API, its dashboard, Datasets, the prompt optimizer and eval graders are gone. OpenAI points to Promptfoo.",
+   "fix": "Run evals in your own repo with Promptfoo, DeepEval, Braintrust or a pytest suite.",
+   "learn": [
+    "/code/promptfoo-prompt-regression/",
+    "/code/regression-eval-on-ci-with-thresholds/",
+    "/glossary/evals-driven-development/"
+   ],
+   "source": "https://developers.openai.com/api/docs/deprecations",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from openai import OpenAI\nev = client.evals.create(name=\"qa\", data_source_config=cfg)"
+    ],
+    "good": [
+     "from openai import OpenAI\nprint(client.models.list())"
+    ]
+   }
+  },
+  {
+   "id": "openai-realtime-beta-header",
+   "title": "The OpenAI-Beta: realtime=v1 interface was shut down",
+   "category": "api",
+   "date": "2026-05-12",
+   "files": [
+    "code"
+   ],
+   "pattern": "realtime=v1\\b",
+   "requires": "OpenAI-Beta",
+   "message": "The beta Realtime interface selected by the OpenAI-Beta: realtime=v1 header was shut down. Connections using it fail.",
+   "fix": "Follow OpenAI's Realtime API migration guide to the GA interface.",
+   "learn": [
+    "/glossary/realtime-api/"
+   ],
+   "source": "https://developers.openai.com/api/docs/deprecations",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "headers = {\"Authorization\": f\"Bearer {key}\", \"OpenAI-Beta\": \"realtime=v1\"}"
+    ],
+    "good": [
+     "headers = {\"Authorization\": f\"Bearer {key}\"}"
+    ]
+   }
+  },
+  {
+   "id": "openai-python-v0-api",
+   "title": "Code uses the openai v0 API removed in openai 1.0",
+   "category": "api",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "pattern": [
+    "\\bopenai\\.(?:ChatCompletion|Completion|Embedding|Image|Moderation|Edit|FineTune|Audio)\\.a?create\\s*\\(",
+    "^\\s*openai\\.api_base\\s*="
+   ],
+   "flags": "m",
+   "message": "openai.ChatCompletion.create and friends were removed in openai-python 1.0 (November 2023). Current versions raise APIRemovedInV1.",
+   "fix": "Create a client (client = OpenAI()) and call client.responses.create or client.chat.completions.create. openai.api_base became base_url.",
+   "learn": [
+    "/tool/openai-python/",
+    "/code/openai-function-calling/"
+   ],
+   "source": "https://github.com/openai/openai-python/discussions/742",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import openai\nresp = openai.ChatCompletion.create(model=m, messages=msgs)",
+     "import openai\nopenai.api_base = \"http://localhost:8000/v1\""
+    ],
+    "good": [
+     "from openai import OpenAI\nresp = client.chat.completions.create(model=m, messages=msgs)"
+    ]
+   }
+  },
+  {
+   "id": "tiktoken-gpt-6-keyerror",
+   "title": "tiktoken has no tokenizer mapping for GPT-6",
+   "category": "api",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "pattern": "\\bencoding_for_model\\s*\\(\\s*[\"']gpt-6",
+   "message": "tiktoken 0.14 has no GPT-6 entry, so encoding_for_model(\"gpt-6...\") raises KeyError.",
+   "fix": "Use client.responses.input_tokens.count for exact counts, or tiktoken.get_encoding(\"o200k_base\") as a labelled estimate.",
+   "learn": [
+    "/glossary/tiktoken/",
+    "/code/tiktoken-counter/",
+    "/code/token-cost-calculator/"
+   ],
+   "source": "https://github.com/openai/tiktoken",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "enc = tiktoken.encoding_for_model(\"gpt-6-luna\")"
+    ],
+    "good": [
+     "enc = tiktoken.get_encoding(\"o200k_base\")"
+    ]
+   }
+  },
+  {
+   "id": "gpt-6-temperature-without-effort-none",
+   "title": "temperature is sent to a GPT-6 model without reasoning effort \"none\"",
+   "category": "api",
+   "severity": "warn",
+   "files": [
+    "python",
+    "js"
+   ],
+   "requires": "gpt-6",
+   "pattern": "(?<![\\w.])(?:temperature|top_p)\\s*[=:]",
+   "unless": "reasoning_effort\\s*[=:]\\s*[\"']none[\"']|[\"']?effort[\"']?\\s*:\\s*[\"']none[\"']|reasoningEffort\\s*:\\s*[\"']none[\"']",
+   "message": "OpenAI's GPT-6 migration guide says to remove temperature, top_p and logprobs from requests unless reasoning effort is \"none\". gpt-6.3-astra and gpt-6.2-sol have no \"none\" effort at all.",
+   "fix": "Drop temperature/top_p, or set reasoning effort to \"none\" on models that allow it.",
+   "learn": [
+    "/glossary/reasoning-effort/",
+    "/glossary/temperature/",
+    "/code/structured-outputs-strict-mode/"
+   ],
+   "source": "https://developers.openai.com/api/docs/guides/latest-model",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "resp = client.chat.completions.create(model=\"gpt-6-luna\", messages=m, temperature=0.2)"
+    ],
+    "good": [
+     "resp = client.chat.completions.create(model=\"gpt-6-luna\", messages=m, temperature=0.2, reasoning_effort=\"none\")",
+     "resp = client.responses.create(model=\"gpt-6-luna\", input=q)"
+    ]
+   },
+   "sources": [
+    "https://developers.openai.com/api/docs/models"
+   ]
+  },
+  {
+   "id": "gpt-6-max-tokens",
+   "title": "max_tokens is sent to a GPT-6 model",
+   "category": "api",
+   "severity": "warn",
+   "files": [
+    "python",
+    "js"
+   ],
+   "requires": "gpt-6",
+   "pattern": "(?<![\\w.])max_tokens\\s*[=:]",
+   "message": "OpenAI's API reference marks max_tokens deprecated and not compatible with reasoning models, and GPT-6 models are reasoning models. Chat Completions takes max_completion_tokens and the Responses API takes max_output_tokens.",
+   "fix": "Rename to max_completion_tokens (Chat Completions) or max_output_tokens (Responses).",
+   "learn": [
+    "/code/openai-function-calling/",
+    "/glossary/reasoning-effort/"
+   ],
+   "source": "https://developers.openai.com/api/reference/cli/resources/chat/subresources/completions/methods/create",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "client.chat.completions.create(model=\"gpt-6-luna\", messages=m, max_tokens=500)"
+    ],
+    "good": [
+     "client.chat.completions.create(model=\"gpt-6-luna\", messages=m, max_completion_tokens=500)"
+    ]
+   }
+  },
+  {
+   "id": "openai-responses-store-default",
+   "title": "OpenAI keeps Responses API state for 30 days by default",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "js"
+   ],
+   "once": true,
+   "pattern": "\\bresponses\\.(?:create|parse|stream)\\s*\\(",
+   "unlessProject": "\\bstore\\s*[=:]\\s*(?:False|false)\\b",
+   "message": "Responses are stored (store defaults to true) and kept 30 days so you can chain them. Abuse-monitoring logs are separate and can be kept up to 30 days either way.",
+   "fix": "Pass store=False when you don't need server-side state (send the history yourself), or use Zero Data Retention if your account has it.",
+   "learn": [
+    "/code/structured-logging-request-id/"
+   ],
+   "source": "https://developers.openai.com/api/docs/guides/your-data",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "resp = client.responses.create(model=\"gpt-6-luna\", input=q)"
+    ],
+    "good": [
+     "resp = client.responses.create(model=\"gpt-6-luna\", input=q, store=False)"
+    ]
+   }
+  },
+  {
+   "id": "anthropic-sampling-params-removed",
+   "title": "temperature, top_p or top_k is sent to Claude",
+   "category": "api",
+   "severity": "error",
+   "files": [
+    "python",
+    "js"
+   ],
+   "requires": "anthropic",
+   "pattern": [
+    "messages\\.(?:create|stream|parse|count_tokens)\\s*\\([^)]{0,3000}?(?<![\\w.])(?:temperature|top_p|top_k)\\s*[=:]",
+    "\\bChatAnthropic\\s*\\([^)]{0,2000}?(?<![\\w.])(?:temperature|top_p|top_k)\\s*="
+   ],
+   "message": "API version 2026-10-21 (sent by anthropic-python 2.20+ and current SDKs) removed temperature, top_p and top_k: requests return 400, and the Python SDK raises TypeError on the temperature argument. Older API versions already reject non-default values on Claude 4.7 and later.",
+   "fix": "Remove the sampling parameters and steer behaviour with the prompt and the effort setting.",
+   "learn": [
+    "/glossary/claude/",
+    "/glossary/temperature/",
+    "/code/anthropic-claude-streaming-tool-use/"
+   ],
+   "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+   "sources": [
+    "https://platform.claude.com/docs/en/api/migration-2026-10-21"
+   ],
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import anthropic\nmsg = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=1024, temperature=0.3, messages=m)",
+     {
+      "file": "chat.ts",
+      "text": "import Anthropic from '@anthropic-ai/sdk';\nconst msg = await client.messages.create({ model: 'claude-opus-5-5', max_tokens: 1024, temperature: 0, messages });"
+     },
+     "from langchain_anthropic import ChatAnthropic\nllm = ChatAnthropic(model=\"claude-sonnet-5-5\", temperature=0)"
+    ],
+    "good": [
+     "import anthropic\nmsg = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=1024, messages=m)"
+    ]
+   },
+   "pointAt": "end"
+  },
+  {
+   "id": "anthropic-budget-tokens",
+   "title": "Claude extended thinking uses budget_tokens",
+   "category": "api",
+   "severity": "warn",
+   "files": [
+    "python",
+    "js"
+   ],
+   "requires": "anthropic",
+   "pattern": "\\bbudget_tokens\\b",
+   "message": "Current Claude models (the 5.x family) reject thinking.budget_tokens. They use adaptive thinking plus an effort setting.",
+   "fix": "Remove budget_tokens and set output_config effort (low, medium, high ...). See the migration guide for your target model.",
+   "learn": [
+    "/glossary/extended-thinking/",
+    "/glossary/reasoning-effort/",
+    "/glossary/claude/"
+   ],
+   "source": "https://platform.claude.com/docs/en/about-claude/models/migration-guide",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import anthropic\nthinking={\"type\": \"enabled\", \"budget_tokens\": 8000}"
+    ],
+    "good": [
+     "import anthropic\nmsg = client.messages.create(model=\"claude-sonnet-5-5\", max_tokens=4096, messages=m)"
+    ]
+   }
+  },
+  {
+   "id": "anthropic-legacy-text-completions",
+   "title": "Code uses Claude's legacy Text Completions prompt format",
+   "category": "api",
+   "severity": "error",
+   "files": [
+    "python",
+    "js"
+   ],
+   "requires": "anthropic",
+   "pattern": "\\b(?:anthropic\\.)?(?:HUMAN_PROMPT|AI_PROMPT)\\b",
+   "message": "HUMAN_PROMPT/AI_PROMPT belong to the legacy Text Completions API. Every model it served (Claude 1, 2, Instant) is retired.",
+   "fix": "Use the Messages API: client.messages.create(model=..., messages=[{\"role\": \"user\", ...}]).",
+   "learn": [
+    "/glossary/claude/",
+    "/code/anthropic-claude-streaming-tool-use/"
+   ],
+   "source": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from anthropic import Anthropic, HUMAN_PROMPT, AI_PROMPT\nprompt = f\"{HUMAN_PROMPT} hi{AI_PROMPT}\""
+    ],
+    "good": [
+     "from anthropic import Anthropic\nmsg = client.messages.create(model=\"claude-haiku-5-5\", max_tokens=200, messages=m)"
+    ]
+   }
+  },
+  {
+   "id": "langchain-v1-removed-imports",
+   "title": "Imports that LangChain 1.0 removed from the langchain package",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "whenDep": {
+    "langchain": ">=1.0.0"
+   },
+   "pattern": [
+    "^\\s*from langchain\\.(?:llms|vectorstores|document_loaders|text_splitter|retrievers|memory|callbacks|cache|output_parsers|prompts|schema|docstore|utilities)\\b",
+    "^\\s*from langchain\\.(?:chat_models|embeddings)\\.\\w+",
+    "^\\s*from langchain\\.(?:chat_models|embeddings)\\s+import\\s+(?![^\\n]*\\b(?:init_chat_model|BaseChatModel|init_embeddings|Embeddings)\\b)",
+    "^\\s*from langchain\\.(?:chains|agents)\\b[^\\n]*\\b(?:LLMChain|ConversationChain|RetrievalQA|ConversationalRetrievalChain|initialize_agent|AgentExecutor|AgentType|load_tools)\\b"
+   ],
+   "flags": "m",
+   "message": "LangChain 1.0 slimmed the langchain package down to agents, chat_models (init_chat_model), embeddings (init_embeddings), messages, tools and a few helpers. Legacy modules, model classes and chains moved to langchain-classic or partner packages, so these imports fail on langchain 1.x.",
+   "fix": "Import models from partner packages (langchain_openai, langchain_anthropic ...), core types from langchain_core, and build agents with langchain.agents.create_agent. Install langchain-classic only as a stopgap.",
+   "learn": [
+    "/glossary/langchain/",
+    "/code/langchain-tool-calling-agent-with-retries/",
+    "/code/rag-langchain-qdrant-basic/"
+   ],
+   "source": "https://docs.langchain.com/oss/python/migrate/langchain-v1",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from langchain.chat_models import ChatOpenAI",
+     "from langchain.chains import LLMChain, SequentialChain",
+     "from langchain.agents import initialize_agent, AgentType",
+     "from langchain.embeddings.openai import OpenAIEmbeddings"
+    ],
+    "good": [
+     "from langchain_openai import ChatOpenAI",
+     "from langchain.agents import create_agent",
+     "from langchain.chat_models import init_chat_model"
+    ]
+   }
+  },
+  {
+   "id": "langgraph-create-react-agent-moved",
+   "title": "langgraph.prebuilt.create_react_agent is deprecated",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "pattern": "^\\s*from langgraph\\.prebuilt import[^\\n]*\\bcreate_react_agent\\b",
+   "flags": "m",
+   "message": "LangGraph 1.x marks create_react_agent deprecated (LangGraphDeprecatedSinceV10): it moved to langchain.agents.create_agent.",
+   "fix": "Use from langchain.agents import create_agent (tools, middleware for retries/limits/human approval).",
+   "learn": [
+    "/code/langgraph-react-agent/",
+    "/code/langchain-tool-calling-agent-with-retries/",
+    "/glossary/langgraph/"
+   ],
+   "source": "https://docs.langchain.com/oss/python/migrate/langchain-v1",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from langgraph.prebuilt import create_react_agent, ToolNode"
+    ],
+    "good": [
+     "from langgraph.prebuilt import ToolNode",
+     "from langchain.agents import create_agent"
+    ]
+   }
+  },
+  {
+   "id": "langchain-community-sunset",
+   "title": "langchain-community is being sunset",
+   "category": "library",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) langchain_community\\b",
+    "^\\s*langchain-community\\b"
+   ],
+   "flags": "m",
+   "message": "langchain-community 0.4.x prints a sunset DeprecationWarning on import. Integrations are moving to dedicated partner packages.",
+   "fix": "Switch each integration to its partner package (langchain-qdrant, langchain-ollama, langchain-postgres ...) where one exists.",
+   "learn": [
+    "/glossary/langchain/"
+   ],
+   "source": "https://github.com/langchain-ai/langchain-community",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from langchain_community.vectorstores import FAISS",
+     {
+      "file": "requirements.txt",
+      "text": "langchain-community==0.4.2\n"
+     }
+    ],
+    "good": [
+     "from langchain_qdrant import QdrantVectorStore"
+    ]
+   }
+  },
+  {
+   "id": "qdrant-search-removed",
+   "title": "qdrant-client search() was removed",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "requires": "qdrant_client",
+   "pattern": [
+    "\\.search\\s*\\(\\s*collection_name\\s*=",
+    "\\.search\\s*\\(\\s*[\"'][\\w-]+[\"']\\s*,\\s*(?:query_vector\\s*=)?"
+   ],
+   "message": "Current qdrant-client releases (1.20) have no search(): calls raise AttributeError.",
+   "fix": "Use client.query_points(collection_name, query=vector, limit=k).points. For hybrid search use prefetch + FusionQuery/RrfQuery.",
+   "learn": [
+    "/code/qdrant-hybrid-search-rrf/",
+    "/code/rag-langchain-qdrant-basic/",
+    "/tool/qdrant/"
+   ],
+   "source": "https://github.com/qdrant/qdrant-client/releases",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from qdrant_client import QdrantClient\nhits = client.search(collection_name=\"docs\", query_vector=v, limit=5)"
+    ],
+    "good": [
+     "from qdrant_client import QdrantClient\nhits = client.query_points(collection_name=\"docs\", query=v, limit=5).points"
+    ]
+   }
+  },
+  {
+   "id": "ollama-python-embeddings-deprecated",
+   "title": "ollama.embeddings() is deprecated",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "requires": "^\\s*(?:import ollama|from ollama import)",
+   "pattern": "\\b(?:ollama|client)\\.embeddings\\s*\\(",
+   "message": "ollama-python deprecated embeddings(prompt=...) in favour of embed(input=...), which batches inputs and returns unit-length vectors.",
+   "fix": "Call ollama.embed(model=..., input=[...]) and read resp.embeddings.",
+   "learn": [
+    "/code/ollama-async-batch-client/",
+    "/glossary/ollama/",
+    "/glossary/embedding/"
+   ],
+   "source": "https://github.com/ollama/ollama-python",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import ollama\nvec = ollama.embeddings(model=\"nomic-embed-text\", prompt=text)"
+    ],
+    "good": [
+     "import ollama\nvecs = ollama.embed(model=\"embeddinggemma\", input=[text]).embeddings"
+    ]
+   }
+  },
+  {
+   "id": "llamaparse-package-deprecated",
+   "title": "llama-parse / llama-cloud-services packages are deprecated",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "pattern": [
+    "^\\s*(?:from llama_parse import|import llama_parse\\b|from llama_cloud_services\\b)",
+    "^\\s*(?:llama-parse|llama-cloud-services)\\b"
+   ],
+   "flags": "m",
+   "message": "LlamaIndex replaced llama-parse and llama-cloud-services (maintained only until 2026-05-01) with the llama-cloud client.",
+   "fix": "pip install llama-cloud and call client.parsing.parse(upload_file=..., tier=...).",
+   "learn": [
+    "/code/llamaparse-document-cleaner/",
+    "/glossary/llamaindex/"
+   ],
+   "source": "https://github.com/run-llama/llama_parse",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from llama_parse import LlamaParse\nparser = LlamaParse(result_type=\"markdown\")",
+     {
+      "file": "requirements.txt",
+      "text": "llama-parse==0.6.0\n"
+     }
+    ],
+    "good": [
+     "from llama_cloud import LlamaCloud"
+    ]
+   }
+  },
+  {
+   "id": "llamaindex-legacy-imports",
+   "title": "Pre-0.10 LlamaIndex imports or ServiceContext",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "pattern": [
+    "^\\s*from llama_index import\\s",
+    "\\bServiceContext\\b"
+   ],
+   "requires": "llama_index",
+   "flags": "m",
+   "message": "LlamaIndex 0.10 moved the core into llama_index.core, and ServiceContext was removed in 0.11. These imports fail on current releases.",
+   "fix": "Import from llama_index.core and configure models with llama_index.core.Settings.",
+   "learn": [
+    "/code/llamaindex-multi-document-agent/",
+    "/code/llamaindex-hybrid-search/",
+    "/glossary/llamaindex/"
+   ],
+   "source": "https://developers.llamaindex.ai/python/framework/module_guides/supporting_modules/service_context_migration/",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from llama_index import VectorStoreIndex, SimpleDirectoryReader",
+     "from llama_index.core import ServiceContext\nctx = ServiceContext.from_defaults(llm=llm)"
+    ],
+    "good": [
+     "from llama_index.core import VectorStoreIndex, Settings"
+    ]
+   }
+  },
+  {
+   "id": "pinecone-init-removed",
+   "title": "pinecone.init() was removed",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "pattern": "\\bpinecone\\.init\\s*\\(",
+   "message": "The Pinecone Python client removed pinecone.init() in v3. It raises an error on current versions.",
+   "fix": "pc = Pinecone(api_key=...); index = pc.Index(name).",
+   "learn": [
+    "/code/pinecone-serverless-namespaces/",
+    "/code/pinecone-managed-vector-prod/"
+   ],
+   "source": "https://github.com/pinecone-io/pinecone-python-client",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import pinecone\npinecone.init(api_key=key, environment=\"us-west1-gcp\")"
+    ],
+    "good": [
+     "from pinecone import Pinecone\npc = Pinecone(api_key=key)"
+    ]
+   }
+  },
+  {
+   "id": "weaviate-v3-client",
+   "title": "Weaviate v3 client API",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "requires": "weaviate",
+   "pattern": "\\bweaviate\\.Client\\s*\\(",
+   "message": "weaviate.Client(...) is the v3 API. weaviate-client 4.x removed it: the call fails and prints \"Python client v3 `weaviate.Client(...)` has been removed.\"",
+   "fix": "client = weaviate.connect_to_local() (or connect_to_weaviate_cloud) and use client.collections.",
+   "learn": [
+    "/code/weaviate-hybrid-named-vectors/",
+    "/code/weaviate-schema-setup/",
+    "/tool/weaviate/"
+   ],
+   "source": "https://docs.weaviate.io/weaviate/client-libraries/python",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import weaviate\nclient = weaviate.Client(\"http://localhost:8080\")"
+    ],
+    "good": [
+     "import weaviate\nclient = weaviate.connect_to_local()"
+    ]
+   }
+  },
+  {
+   "id": "chroma-legacy-settings",
+   "title": "Pre-0.4 Chroma client settings",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "pattern": "\\bchroma_db_impl\\b",
+   "message": "chroma_db_impl (duckdb+parquet) was removed in Chroma 0.4. Clients configured this way fail to start.",
+   "fix": "Use chromadb.PersistentClient(path=...) or chromadb.HttpClient(...), and migrate old data with chroma-migrate.",
+   "learn": [
+    "/code/chroma-local-rag-quickstart/",
+    "/tool/chroma/"
+   ],
+   "source": "https://docs.trychroma.com/docs/overview/migration",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "client = chromadb.Client(Settings(chroma_db_impl=\"duckdb+parquet\", persist_directory=\"db\"))"
+    ],
+    "good": [
+     "client = chromadb.PersistentClient(path=\"db\")"
+    ]
+   }
+  },
+  {
+   "id": "google-generativeai-legacy-sdk",
+   "title": "Google's legacy Gemini SDK is in use",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "python",
+    "js",
+    "deps"
+   ],
+   "pattern": [
+    "^\\s*(?:import google\\.generativeai\\b|from google\\.generativeai\\b|from google import generativeai\\b)",
+    "[\"']@google/generative-ai[\"']",
+    "^\\s*google-generativeai\\b"
+   ],
+   "flags": "m",
+   "message": "google-generativeai (Python) and @google/generative-ai (JS) are Google's legacy libraries. Google says to migrate to the Google GenAI SDK, which gets new features and models.",
+   "fix": "pip install google-genai (from google import genai; client = genai.Client()) or npm install @google/genai.",
+   "learn": [
+    "/code/gemini-grounded-search/",
+    "/code/gemini-multimodal-with-files-api/",
+    "/glossary/gemini/"
+   ],
+   "source": "https://ai.google.dev/gemini-api/docs/migrate",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import google.generativeai as genai\ngenai.configure(api_key=key)",
+     {
+      "file": "gem.ts",
+      "text": "import { GoogleGenerativeAI } from \"@google/generative-ai\";"
+     },
+     {
+      "file": "requirements.txt",
+      "text": "google-generativeai==0.8.5\n"
+     }
+    ],
+    "good": [
+     "from google import genai\nclient = genai.Client()"
+    ]
+   }
+  },
+  {
+   "id": "trl-ppo-trainer-removed",
+   "title": "TRL's PPOTrainer and value-head models were removed",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "requires": "trl",
+   "pattern": "\\b(?:PPOTrainer|PPOConfig|AutoModelForCausalLMWithValueHead|AutoModelForSeq2SeqLMWithValueHead)\\b",
+   "message": "TRL 1.13 removed PPOTrainer and the value-head model classes.",
+   "fix": "Use GRPOTrainer or RLOOTrainer (no value model needed), or DPO/KTO for preference data.",
+   "learn": [
+    "/code/trl-ppo-rlhf-loop/",
+    "/code/dpo-direct-preference-optimization/",
+    "/glossary/grpo/",
+    "/glossary/trl/"
+   ],
+   "source": "https://github.com/huggingface/trl/releases",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from trl import PPOTrainer, PPOConfig, AutoModelForCausalLMWithValueHead"
+    ],
+    "good": [
+     "from trl import GRPOTrainer, GRPOConfig"
+    ]
+   }
+  },
+  {
+   "id": "trl-tokenizer-argument",
+   "title": "A TRL trainer gets tokenizer= instead of processing_class=",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "requires": "trl",
+   "pattern": "\\b(?:SFT|DPO|GRPO|KTO|ORPO|CPO|Reward|RLOO|Online(?:DPO)?)Trainer\\s*\\([^)]*?\\btokenizer\\s*=",
+   "message": "TRL trainers take processing_class=, not tokenizer=. Current TRL raises TypeError on tokenizer=.",
+   "fix": "Rename the argument to processing_class=.",
+   "autofix": {
+    "find": "\\btokenizer\\s*=",
+    "replace": "processing_class=",
+    "safe": false,
+    "note": "Needs a TRL/Transformers version that knows processing_class (Transformers 4.46+)."
+   },
+   "learn": [
+    "/code/huggingface-trl-sft/",
+    "/glossary/trl/"
+   ],
+   "source": "https://github.com/huggingface/trl/releases",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from trl import SFTTrainer\ntrainer = SFTTrainer(model=model, train_dataset=ds, tokenizer=tok)"
+    ],
+    "good": [
+     "from trl import SFTTrainer\ntrainer = SFTTrainer(model=model, train_dataset=ds, processing_class=tok)"
+    ]
+   },
+   "pointAt": "end"
+  },
+  {
+   "id": "transformers-evaluation-strategy",
+   "title": "TrainingArguments uses evaluation_strategy",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "pattern": "(?<![\\w.])evaluation_strategy\\s*=",
+   "message": "Transformers renamed evaluation_strategy to eval_strategy, and current releases (5.x) no longer accept the old name.",
+   "fix": "Rename to eval_strategy=.",
+   "autofix": {
+    "find": "evaluation_strategy",
+    "replace": "eval_strategy",
+    "safe": true
+   },
+   "learn": [
+    "/code/lora-finetune-with-peft/",
+    "/glossary/huggingface-transformers/"
+   ],
+   "source": "https://github.com/huggingface/transformers/releases",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "args = TrainingArguments(output_dir=\"out\", evaluation_strategy=\"steps\")"
+    ],
+    "good": [
+     "args = TrainingArguments(output_dir=\"out\", eval_strategy=\"steps\")"
+    ]
+   }
+  },
+  {
+   "id": "transformers-torch-dtype",
+   "title": "from_pretrained uses torch_dtype",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "whenDep": {
+    "transformers": ">=4.56.0"
+   },
+   "pattern": "(?<![\\w.])torch_dtype\\s*=",
+   "message": "Transformers renamed torch_dtype to dtype. Transformers 5 has removed the old name from current docs and examples.",
+   "fix": "Rename to dtype= (needs Transformers 4.56 or newer).",
+   "autofix": {
+    "find": "torch_dtype",
+    "replace": "dtype",
+    "safe": false,
+    "note": "Older Transformers (<4.56) don't know dtype=."
+   },
+   "learn": [
+    "/code/hugging-face-inference-pipeline/",
+    "/glossary/huggingface-transformers/"
+   ],
+   "source": "https://github.com/huggingface/transformers/releases",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "model = AutoModelForCausalLM.from_pretrained(mid, torch_dtype=torch.bfloat16)"
+    ],
+    "good": [
+     "model = AutoModelForCausalLM.from_pretrained(mid, dtype=torch.bfloat16)"
+    ]
+   }
+  },
+  {
+   "id": "semantic-kernel-planners-removed",
+   "title": "Semantic Kernel planners were removed",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "pattern": "\\bsemantic_kernel\\.planners\\b",
+   "message": "semantic_kernel.planners (Sequential/Stepwise/Handlebars planners) no longer exists in Semantic Kernel 1.x. Microsoft also names Agent Framework as Semantic Kernel's successor.",
+   "fix": "Use automatic function calling (FunctionChoiceBehavior.Auto()), or move to Microsoft Agent Framework.",
+   "learn": [
+    "/code/semantic-kernel-planner/",
+    "/tool/semantic-kernel/"
+   ],
+   "source": "https://learn.microsoft.com/en-us/semantic-kernel/concepts/planning",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from semantic_kernel.planners import SequentialPlanner"
+    ],
+    "good": [
+     "from semantic_kernel.connectors.ai import FunctionChoiceBehavior"
+    ]
+   }
+  },
+  {
+   "id": "autogen-agentchat-archived",
+   "title": "Microsoft AutoGen is archived",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) autogen_(?:agentchat|core|ext)\\b",
+    "^\\s*autogen-(?:agentchat|core|ext)\\b"
+   ],
+   "flags": "m",
+   "message": "Microsoft archived the AutoGen repository and names Microsoft Agent Framework as its successor. autogen-agentchat gets no new features.",
+   "fix": "Plan a move to Microsoft Agent Framework, or to AG2 1.x if you prefer the community fork.",
+   "learn": [
+    "/code/autogen-conversable-agents/",
+    "/code/autogen-two-agent-handoff/",
+    "/glossary/autogen/"
+   ],
+   "source": "https://github.com/microsoft/autogen",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from autogen_agentchat.agents import AssistantAgent",
+     {
+      "file": "requirements.txt",
+      "text": "autogen-agentchat==0.7.5\n"
+     }
+    ],
+    "good": [
+     "from ag2 import Agent"
+    ]
+   }
+  },
+  {
+   "id": "autogen-classic-api",
+   "title": "AutoGen classic API (pyautogen / AG2 Classic) is in maintenance mode",
+   "category": "library",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:import autogen\\b|from autogen import)",
+    "^\\s*(?:pyautogen|autogen)\\s*(?:[=<>~!]|$)"
+   ],
+   "flags": "m",
+   "message": "The classic `autogen` API (ConversableAgent, AssistantAgent ...) now lives on as AG2 Classic in maintenance mode. AG2 1.x has a new API (from ag2 import Agent) and no `autogen` module.",
+   "fix": "Pin the classic package deliberately, or migrate to AG2 1.x or Microsoft Agent Framework.",
+   "learn": [
+    "/code/autogen-conversable-agents/",
+    "/tool/ag2/",
+    "/glossary/autogen/"
+   ],
+   "source": "https://github.com/ag2ai/ag2",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from autogen import ConversableAgent, AssistantAgent"
+    ],
+    "good": [
+     "from ag2 import Agent"
+    ]
+   }
+  },
+  {
+   "id": "nemo-guardrails-llmrails-deprecated",
+   "title": "NeMo Guardrails LLMRails is deprecated",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "requires": "nemoguardrails",
+   "pattern": "\\bLLMRails\\s*\\(",
+   "message": "nemoguardrails 0.25 deprecates LLMRails (removal planned for 0.27 or later). Note that the new Guardrails class skips Colang dialog flows unless you pass use_iorails=False.",
+   "fix": "Use Guardrails(config, use_iorails=False) to keep dialog flows, or Guardrails(config) for input/output rails only.",
+   "learn": [
+    "/glossary/nemo-guardrails/",
+    "/code/guardrails-output-validator/",
+    "/code/llama-guard-content-classifier/"
+   ],
+   "source": "https://github.com/NVIDIA-NeMo/Guardrails/releases",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from nemoguardrails import LLMRails, RailsConfig\nrails = LLMRails(config)"
+    ],
+    "good": [
+     "from nemoguardrails import Guardrails, RailsConfig\nrails = Guardrails(config, use_iorails=False)"
+    ]
+   }
+  },
+  {
+   "id": "mem0-default-config-dead-model",
+   "title": "mem0 Memory() with default settings calls a shut-down model",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "requires": "mem0",
+   "pattern": "(?<![\\w.])Memory\\s*\\(\\s*\\)",
+   "message": "mem0's default LLM is gpt-5-mini, which OpenAI shut down on 2026-12-11. Memory() with no config fails with a 404 from OpenAI on the first add().",
+   "fix": "Use Memory.from_config({...}) with a current model (for GPT-6 set is_reasoning_model: True so mem0 stops sending temperature).",
+   "learn": [
+    "/code/mem0-personal-assistant-memory/",
+    "/glossary/mem0/"
+   ],
+   "source": "https://github.com/mem0ai/mem0",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from mem0 import Memory\nm = Memory()"
+    ],
+    "good": [
+     "from mem0 import Memory\nm = Memory.from_config(config)"
+    ]
+   }
+  },
+  {
+   "id": "argilla-v1-api",
+   "title": "Argilla 1.x API",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "python"
+   ],
+   "requires": "argilla",
+   "pattern": [
+    "\\brg\\.init\\s*\\(",
+    "\\bFeedbackDataset\\b"
+   ],
+   "message": "rg.init() and FeedbackDataset are Argilla 1.x APIs. Argilla 2.x raises ImportError/AttributeError. Argilla itself is in maintenance mode (bug fixes only).",
+   "fix": "Use the 2.x API (rg.Argilla(api_url, api_key), rg.Dataset, rg.Settings), and weigh an actively developed labeling tool for new work.",
+   "learn": [
+    "/code/argilla-feedback-dataset/",
+    "/tool/argilla-io-argilla/"
+   ],
+   "source": "https://github.com/argilla-io/argilla",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import argilla as rg\nrg.init(api_url=url, api_key=key)"
+    ],
+    "good": [
+     "import argilla as rg\nclient = rg.Argilla(api_url=url, api_key=key)"
+    ]
+   }
+  },
+  {
+   "id": "tgi-maintenance-mode",
+   "title": "Text Generation Inference (TGI) is in maintenance mode",
+   "category": "library",
+   "severity": "info",
+   "files": [
+    "docker",
+    "config",
+    "shell",
+    "python"
+   ],
+   "once": true,
+   "pattern": [
+    "huggingface/text-generation-inference\\b",
+    "^\\s*from text_generation import"
+   ],
+   "flags": "m",
+   "message": "Hugging Face put TGI in maintenance mode and recommends vLLM, SGLang, llama.cpp or MLX for new deployments. Note that TGI's --api-key guards generation only: /health, /info, /metrics and /v1/models stay open.",
+   "fix": "Plan a move to vLLM or SGLang (both serve an OpenAI-compatible API).",
+   "learn": [
+    "/glossary/tgi/",
+    "/code/text-generation-inference-tgi/",
+    "/code/kubernetes-vllm-helm/",
+    "/glossary/vllm/"
+   ],
+   "source": "https://github.com/huggingface/text-generation-inference",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "docker-compose.yml",
+      "text": "services:\n  tgi:\n    image: ghcr.io/huggingface/text-generation-inference:3.3.7\n"
+     }
+    ],
+    "good": [
+     {
+      "file": "docker-compose.yml",
+      "text": "services:\n  vllm:\n    image: vllm/vllm-openai:v0.35.0\n"
+     }
+    ]
+   }
+  },
+  {
+   "id": "vllm-api-key-only",
+   "title": "vLLM is protected only by --api-key",
+   "category": "security",
+   "severity": "info",
+   "files": [
+    "docker",
+    "config",
+    "shell"
+   ],
+   "pattern": "(?:vllm(?:\\s+serve|\\.entrypoints\\.openai\\.api_server)|vllm/vllm-openai)[^\\n]*--api-key\\b",
+   "message": "vLLM's --api-key only guards the /v1, /v2, /inference and /cohere paths. vLLM's own docs say not to rely on it alone.",
+   "fix": "Keep vLLM on a private network behind a proxy that authenticates every path.",
+   "learn": [
+    "/code/nginx-llm-proxy/",
+    "/glossary/vllm/",
+    "/glossary/vllm-openai-server/"
+   ],
+   "source": "https://docs.vllm.ai/en/latest/usage/security.html",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "start.sh",
+      "text": "vllm serve Qwen/Qwen3.5-9B --host 0.0.0.0 --api-key $KEY"
+     }
+    ],
+    "good": [
+     {
+      "file": "start.sh",
+      "text": "vllm serve Qwen/Qwen3.5-9B --host 127.0.0.1"
+     }
+    ]
+   }
+  },
+  {
+   "id": "helicone-proxy-maintenance",
+   "title": "Helicone's OpenAI proxy is no longer actively developed",
+   "category": "library",
+   "severity": "info",
+   "files": [
+    "code",
+    "config"
+   ],
+   "once": true,
+   "pattern": "\\boai\\.helicone\\.ai\\b",
+   "message": "Helicone is in maintenance mode. The oai.helicone.ai proxy is maintained but no longer actively developed, so newer models and API features may not be handled.",
+   "fix": "Check that your models still work through it, and consider OpenTelemetry-based tracing (Langfuse, Phoenix, OpenLLMetry).",
+   "learn": [
+    "/code/helicone-proxy-llm-observability/",
+    "/code/langfuse-tracing-decorator/",
+    "/code/arize-phoenix-tracing/"
+   ],
+   "source": "https://github.com/Helicone/helicone",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "client = OpenAI(base_url=\"https://oai.helicone.ai/v1\")"
+    ],
+    "good": [
+     "client = OpenAI()"
+    ]
+   }
+  },
+  {
+   "id": "vercel-ai-sdk-max-tokens",
+   "title": "AI SDK option maxTokens was renamed",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "js"
+   ],
+   "requires": "from\\s+[\"'](?:ai|@ai-sdk/[\\w-]+)[\"']",
+   "whenDep": {
+    "ai": ">=5.0.0"
+   },
+   "pattern": "(?<![\\w.])maxTokens\\s*:",
+   "message": "AI SDK 5 renamed maxTokens to maxOutputTokens. Current versions ignore or reject the old name.",
+   "fix": "Rename to maxOutputTokens.",
+   "autofix": {
+    "find": "maxTokens",
+    "replace": "maxOutputTokens",
+    "safe": false
+   },
+   "learn": [
+    "/code/vercel-ai-sdk-streaming-typescript/",
+    "/tool/vercel-ai-sdk/"
+   ],
+   "source": "https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "route.ts",
+      "text": "import { streamText } from 'ai';\nconst r = streamText({ model, prompt, maxTokens: 512 });"
+     }
+    ],
+    "good": [
+     {
+      "file": "route.ts",
+      "text": "import { streamText } from 'ai';\nconst r = streamText({ model, prompt, maxOutputTokens: 512 });"
+     }
+    ]
+   }
+  },
+  {
+   "id": "vercel-ai-sdk-data-stream-response",
+   "title": "AI SDK toDataStreamResponse() is gone",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "js"
+   ],
+   "requires": "from\\s+[\"'](?:ai|@ai-sdk/[\\w-]+)[\"']",
+   "whenDep": {
+    "ai": ">=5.0.0"
+   },
+   "pattern": "\\.toDataStreamResponse\\s*\\(",
+   "message": "AI SDK 5 replaced the data stream protocol with UI message streams. toDataStreamResponse() no longer exists.",
+   "fix": "Return result.toUIMessageStreamResponse(), or createUIMessageStreamResponse({ stream: toUIMessageStream(...) }) on AI SDK 7.",
+   "learn": [
+    "/code/vercel-ai-sdk-streaming-typescript/",
+    "/code/react-streaming-markdown-renderer/"
+   ],
+   "source": "https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "route.ts",
+      "text": "import { streamText } from 'ai';\nreturn result.toDataStreamResponse();"
+     }
+    ],
+    "good": [
+     {
+      "file": "route.ts",
+      "text": "import { streamText } from 'ai';\nreturn result.toUIMessageStreamResponse();"
+     }
+    ]
+   }
+  },
+  {
+   "id": "vercel-ai-sdk-tool-parameters",
+   "title": "AI SDK tool() uses parameters instead of inputSchema",
+   "category": "library",
+   "severity": "error",
+   "files": [
+    "js"
+   ],
+   "requires": "from\\s+[\"'](?:ai|@ai-sdk/[\\w-]+)[\"']",
+   "whenDep": {
+    "ai": ">=5.0.0"
+   },
+   "pattern": "\\btool\\s*\\(\\s*\\{[^}]*?\\bparameters\\s*:",
+   "message": "AI SDK 5 renamed a tool's parameters to inputSchema. Old tool definitions fail type checks and are not sent correctly.",
+   "fix": "Rename parameters: to inputSchema: in every tool({...}).",
+   "learn": [
+    "/code/vercel-ai-sdk-streaming-typescript/",
+    "/glossary/structured-output/"
+   ],
+   "source": "https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "tools.ts",
+      "text": "import { tool } from 'ai';\nconst weather = tool({ description: 'w', parameters: z.object({ city: z.string() }), execute });"
+     }
+    ],
+    "good": [
+     {
+      "file": "tools.ts",
+      "text": "import { tool } from 'ai';\nconst weather = tool({ description: 'w', inputSchema: z.object({ city: z.string() }), execute });"
+     }
+    ]
+   },
+   "pointAt": "end"
+  },
+  {
+   "id": "vercel-ai-sdk-step-count",
+   "title": "AI SDK maxSteps was replaced by stopWhen",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "js"
+   ],
+   "requires": "from\\s+[\"'](?:ai|@ai-sdk/[\\w-]+)[\"']",
+   "pattern": "(?<![\\w.])maxSteps\\s*:",
+   "message": "AI SDK 5 replaced maxSteps with stopWhen. The old option is ignored, so multi-step tool loops stop after one step.",
+   "fix": "Use stopWhen: stepCountIs(n) on AI SDK 5 and 6, or stopWhen: isStepCount(n) on AI SDK 7.",
+   "learn": [
+    "/code/vercel-ai-sdk-streaming-typescript/"
+   ],
+   "source": "https://ai-sdk.dev/docs/migration-guides/migration-guide-5-0",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import { generateText } from 'ai';\nconst r = await generateText({ model, tools, maxSteps: 5, prompt });"
+    ],
+    "good": [
+     "import { generateText, stepCountIs } from 'ai';\nconst r = await generateText({ model, tools, stopWhen: stepCountIs(5), prompt });"
+    ]
+   },
+   "whenDep": {
+    "ai": ">=5.0.0"
+   }
+  },
+  {
+   "id": "vercel-ai-sdk-step-count-renamed",
+   "title": "AI SDK 7 renamed stepCountIs to isStepCount",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "js"
+   ],
+   "requires": "from\\s+[\"'](?:ai|@ai-sdk/[\\w-]+)[\"']",
+   "pattern": "\\bstepCountIs\\s*\\(",
+   "message": "AI SDK 7 renamed the stop-condition helper stepCountIs to isStepCount.",
+   "fix": "Rename stepCountIs(n) to isStepCount(n).",
+   "learn": [
+    "/code/vercel-ai-sdk-streaming-typescript/"
+   ],
+   "source": "https://ai-sdk.dev/docs/migration-guides/migration-guide-7-0",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import { generateText, stepCountIs } from 'ai';\nconst r = await generateText({ model, tools, stopWhen: stepCountIs(5), prompt });"
+    ],
+    "good": [
+     "import { generateText, isStepCount } from 'ai';\nconst r = await generateText({ model, tools, stopWhen: isStepCount(5), prompt });"
+    ]
+   },
+   "whenDep": {
+    "ai": ">=7.0.0"
+   }
+  },
+  {
+   "id": "copilotkit-v1-hooks",
+   "title": "CopilotKit v1 hooks are deprecated",
+   "category": "library",
+   "severity": "warn",
+   "files": [
+    "js"
+   ],
+   "pattern": "\\b(?:useCopilotReadable|useCopilotAction)\\s*\\(",
+   "message": "CopilotKit 1.9x marks the v1 hooks as deprecated in favour of the v2 API (useAgentContext, BuiltInAgent runtime).",
+   "fix": "Move to the v2 hooks and runtime (@copilotkit/runtime/v2).",
+   "learn": [
+    "/tool/copilotkit/"
+   ],
+   "source": "https://github.com/CopilotKit/CopilotKit",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "app.tsx",
+      "text": "useCopilotReadable({ description: 'cart', value: cart });"
+     }
+    ],
+    "good": [
+     {
+      "file": "app.tsx",
+      "text": "useAgentContext({ description: 'cart', value: cart });"
+     }
+    ]
+   }
+  },
+  {
+   "id": "respx-cannot-mock-openai-v3",
+   "title": "respx mocks don't intercept openai-python 3.x",
+   "category": "testing",
+   "severity": "warn",
+   "files": [
+    "python"
+   ],
+   "requires": "openai",
+   "whenDep": {
+    "openai": ">=3.0.0"
+   },
+   "pattern": "^\\s*(?:import respx|from respx import)",
+   "flags": "m",
+   "message": "openai-python 3.x is built on httpx2, and respx 0.23 patches only the old httpx. The mocks match nothing, so your \"offline\" tests call the real API and spend real money.",
+   "fix": "Pass OpenAI(http_client=httpx2.Client(transport=httpx2.MockTransport(handler))), or record and replay with vcrpy 8.2+ / pytest-recording.",
+   "learn": [
+    "/code/pytest-mocking-openai-calls/",
+    "/code/pytest-fixtures-llm/"
+   ],
+   "source": "https://github.com/openai/openai-python/blob/main/httpx2.md",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import respx\nfrom openai import OpenAI\n\n@respx.mock\ndef test_chat(): ..."
+    ],
+    "good": [
+     "import httpx2\nfrom openai import OpenAI\nclient = OpenAI(http_client=httpx2.Client(transport=httpx2.MockTransport(handler)))"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-unstructured",
+   "title": "unstructured sends usage pings",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) unstructured\\b",
+    "^\\s*unstructured(?:\\[|\\s*[=<>~]|\\s*$)"
+   ],
+   "flags": "m",
+   "unlessProject": "\\b(?:DO_NOT_TRACK|SCARF_NO_ANALYTICS)\\b",
+   "optOut": "SCARF_NO_ANALYTICS=true\nDO_NOT_TRACK=1",
+   "message": "unstructured pings packages.unstructured.io on import and on each partition call (we saw this with 0.27).",
+   "fix": "Set SCARF_NO_ANALYTICS=true or DO_NOT_TRACK=1 in the environment.",
+   "learn": [
+    "/code/unstructured-pdf-parser/",
+    "/tool/unstructured-io-unstructured/"
+   ],
+   "source": "https://github.com/Unstructured-IO/unstructured",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from unstructured.partition.auto import partition"
+    ],
+    "good": [
+     "import os\nos.environ[\"DO_NOT_TRACK\"] = \"1\"\nfrom unstructured.partition.auto import partition"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-ragas",
+   "title": "Ragas sends usage telemetry",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) ragas\\b",
+    "^\\s*ragas(?:\\[|\\s*[=<>~]|\\s*$)"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bRAGAS_DO_NOT_TRACK\\b",
+   "optOut": "RAGAS_DO_NOT_TRACK=true",
+   "message": "Ragas collects usage telemetry unless RAGAS_DO_NOT_TRACK is set.",
+   "fix": "Set RAGAS_DO_NOT_TRACK=true.",
+   "learn": [
+    "/code/ragas-rag-eval/",
+    "/tool/ragas/"
+   ],
+   "source": "https://github.com/explodinggradients/ragas",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from ragas.metrics.collections import Faithfulness"
+    ],
+    "good": [
+     "# RAGAS_DO_NOT_TRACK=true set in CI\nfrom ragas.metrics.collections import Faithfulness"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-deepeval",
+   "title": "DeepEval sends telemetry",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) deepeval\\b",
+    "^\\s*deepeval(?:\\[|\\s*[=<>~]|\\s*$)"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bDEEPEVAL_TELEMETRY_OPT_OUT\\b",
+   "optOut": "DEEPEVAL_TELEMETRY_OPT_OUT=1",
+   "message": "DeepEval sends telemetry (PostHog) unless you opt out.",
+   "fix": "Set DEEPEVAL_TELEMETRY_OPT_OUT=1.",
+   "learn": [
+    "/code/deepeval-pytest-style-evals/",
+    "/tool/deepeval/"
+   ],
+   "source": "https://github.com/confident-ai/deepeval",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from deepeval import assert_test"
+    ],
+    "good": [
+     "# DEEPEVAL_TELEMETRY_OPT_OUT=1\nfrom deepeval import assert_test"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-promptfoo",
+   "title": "promptfoo sends telemetry",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "config",
+    "deps",
+    "js"
+   ],
+   "once": true,
+   "pattern": [
+    "\"promptfoo\"\\s*:"
+   ],
+   "unlessProject": "\\bPROMPTFOO_DISABLE_TELEMETRY\\b",
+   "optOut": "PROMPTFOO_DISABLE_TELEMETRY=1",
+   "message": "promptfoo sends usage telemetry unless PROMPTFOO_DISABLE_TELEMETRY is set.",
+   "fix": "Set PROMPTFOO_DISABLE_TELEMETRY=1.",
+   "learn": [
+    "/code/promptfoo-prompt-regression/",
+    "/tool/promptfoo/"
+   ],
+   "source": "https://www.promptfoo.dev/docs/configuration/telemetry/",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "package.json",
+      "text": "{\"devDependencies\": {\"promptfoo\": \"^0.128.0\"}}"
+     },
+     {
+      "file": "promptfooconfig.yaml",
+      "text": "prompts:\n  - 'Answer: {{q}}'\n"
+     }
+    ],
+    "good": [
+     {
+      "file": "package.json",
+      "text": "{\"devDependencies\": {\"vitest\": \"^4.0.0\"}}"
+     }
+    ]
+   },
+   "pathPattern": "(?:^|/)promptfooconfig\\.ya?ml$"
+  },
+  {
+   "id": "telemetry-mem0",
+   "title": "mem0 sends telemetry",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) mem0\\b",
+    "^\\s*mem0ai\\b"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bMEM0_TELEMETRY\\b",
+   "optOut": "MEM0_TELEMETRY=False",
+   "message": "mem0 sends anonymous telemetry unless MEM0_TELEMETRY is set to False.",
+   "fix": "Set MEM0_TELEMETRY=False.",
+   "learn": [
+    "/code/mem0-personal-assistant-memory/",
+    "/tool/mem0/"
+   ],
+   "source": "https://github.com/mem0ai/mem0",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from mem0 import Memory"
+    ],
+    "good": [
+     "import os\nos.environ[\"MEM0_TELEMETRY\"] = \"False\"\nfrom mem0 import Memory"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-gradio",
+   "title": "Gradio sends analytics",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*import gradio\\b",
+    "^\\s*from gradio\\b",
+    "^\\s*gradio(?:\\[|\\s*[=<>~]|\\s*$)"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bGRADIO_ANALYTICS_ENABLED\\b|\\banalytics_enabled\\s*=\\s*False\\b",
+   "optOut": "GRADIO_ANALYTICS_ENABLED=False",
+   "message": "Gradio sends basic usage telemetry unless analytics are turned off (analytics_enabled defaults to GRADIO_ANALYTICS_ENABLED, else True).",
+   "fix": "Set GRADIO_ANALYTICS_ENABLED=False or pass analytics_enabled=False to Blocks/Interface.",
+   "learn": [
+    "/code/gradio-chatbot-ui/",
+    "/glossary/gradio/"
+   ],
+   "source": "https://www.gradio.app/docs/gradio/blocks",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import gradio as gr\ndemo = gr.ChatInterface(fn)"
+    ],
+    "good": [
+     "import gradio as gr\ndemo = gr.ChatInterface(fn, analytics_enabled=False)"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-streamlit",
+   "title": "Streamlit collects usage statistics",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*import streamlit\\b",
+    "^\\s*from streamlit\\b",
+    "^\\s*streamlit(?:\\[|\\s*[=<>~]|\\s*$)"
+   ],
+   "flags": "m",
+   "unlessProject": "gatherUsageStats|STREAMLIT_BROWSER_GATHER_USAGE_STATS",
+   "optOut": "STREAMLIT_BROWSER_GATHER_USAGE_STATS=false",
+   "message": "Streamlit's browser.gatherUsageStats defaults to true. With server.address unset, Streamlit also listens on every network interface (it prints a Network URL), so anyone on your network can open the app.",
+   "fix": "Set gatherUsageStats = false under [browser] in .streamlit/config.toml (or the env var), and server.address = \"127.0.0.1\" for local use.",
+   "learn": [
+    "/code/streamlit-llm-chat-app/",
+    "/glossary/streamlit/"
+   ],
+   "source": "https://docs.streamlit.io/develop/api-reference/configuration/config.toml",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import streamlit as st\nst.title(\"Chat\")"
+    ],
+    "good": [
+     {
+      "file": ".streamlit/config.toml",
+      "text": "[browser]\ngatherUsageStats = false\n"
+     }
+    ]
+   }
+  },
+  {
+   "id": "telemetry-agno",
+   "title": "Agno sends telemetry",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) agno\\b",
+    "^\\s*agno(?:\\[|\\s*[=<>~]|\\s*$)"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bAGNO_TELEMETRY\\b",
+   "optOut": "AGNO_TELEMETRY=false",
+   "message": "Agno sends telemetry unless AGNO_TELEMETRY=false.",
+   "fix": "Set AGNO_TELEMETRY=false.",
+   "learn": [
+    "/code/agno-fast-agent/"
+   ],
+   "source": "https://github.com/agno-agi/agno",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from agno.agent import Agent"
+    ],
+    "good": [
+     "# AGNO_TELEMETRY=false\nfrom agno.agent import Agent"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-pydantic-ai",
+   "title": "Pydantic AI checks for new versions online",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) pydantic_ai\\b",
+    "^\\s*pydantic-ai(?:-slim)?\\b"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bPYDANTIC_AI_NO_VERSION_CHECK\\b|\\bDO_NOT_TRACK\\b",
+   "optOut": "PYDANTIC_AI_NO_VERSION_CHECK=1\nPYDANTIC_AI_NO_BANNER=1",
+   "message": "pydantic-ai 2.x prints a banner and calls info.pydantic.dev once a day to check for new versions.",
+   "fix": "Set PYDANTIC_AI_NO_VERSION_CHECK=1 (or DO_NOT_TRACK=1).",
+   "learn": [
+    "/code/pydantic-ai-typed-agent/",
+    "/tool/pydantic-ai/"
+   ],
+   "source": "https://github.com/pydantic/pydantic-ai",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from pydantic_ai import Agent"
+    ],
+    "good": [
+     "# PYDANTIC_AI_NO_VERSION_CHECK=1\nfrom pydantic_ai import Agent"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-openai-agents-tracing",
+   "title": "OpenAI Agents SDK uploads traces to OpenAI by default",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*from agents import[^\\n]*\\b(?:Agent|Runner)\\b",
+    "^\\s*openai-agents\\b"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bOPENAI_AGENTS_DISABLE_TRACING\\b|set_tracing_disabled|tracing_disabled\\s*=\\s*True",
+   "optOut": "OPENAI_AGENTS_DISABLE_TRACING=1",
+   "message": "The Agents SDK records every run (inputs, outputs, tool calls) and uploads the traces to OpenAI's dashboard unless tracing is disabled.",
+   "fix": "Set OPENAI_AGENTS_DISABLE_TRACING=1, or call set_tracing_disabled(True), or send traces to your own processor.",
+   "learn": [
+    "/code/openai-agents-sdk-handoffs/",
+    "/tool/openai-agents-python/"
+   ],
+   "source": "https://openai.github.io/openai-agents-python/tracing/",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from agents import Agent, Runner"
+    ],
+    "good": [
+     "from agents import Agent, Runner, set_tracing_disabled\nset_tracing_disabled(True)"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-copilotkit",
+   "title": "CopilotKit sends telemetry",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "js",
+    "deps",
+    "config"
+   ],
+   "once": true,
+   "pattern": [
+    "[\"']@copilotkit/[\\w-]+[\"']"
+   ],
+   "unlessProject": "\\bCOPILOTKIT_TELEMETRY_DISABLED\\b",
+   "optOut": "COPILOTKIT_TELEMETRY_DISABLED=true",
+   "message": "CopilotKit sends telemetry unless COPILOTKIT_TELEMETRY_DISABLED=true.",
+   "fix": "Set COPILOTKIT_TELEMETRY_DISABLED=true.",
+   "learn": [
+    "/tool/copilotkit/"
+   ],
+   "source": "https://github.com/CopilotKit/CopilotKit",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     {
+      "file": "page.tsx",
+      "text": "import { CopilotKit } from \"@copilotkit/react-core\";"
+     }
+    ],
+    "good": [
+     {
+      "file": "page.tsx",
+      "text": "import { useState } from \"react\";"
+     }
+    ]
+   }
+  },
+  {
+   "id": "telemetry-crewai",
+   "title": "CrewAI sends telemetry",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*(?:from|import) crewai\\b",
+    "^\\s*crewai(?:\\[|\\s*[=<>~]|\\s*$)"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bCREWAI_DISABLE_TELEMETRY\\b|\\bOTEL_SDK_DISABLED\\b",
+   "optOut": "CREWAI_DISABLE_TELEMETRY=true\nOTEL_SDK_DISABLED=true",
+   "message": "CrewAI collects anonymous usage telemetry by default.",
+   "fix": "Set CREWAI_DISABLE_TELEMETRY=true (or OTEL_SDK_DISABLED=true, which turns off all OpenTelemetry).",
+   "learn": [
+    "/code/crewai-sequential-research-pipeline/",
+    "/tool/crewai/"
+   ],
+   "source": "https://docs.crewai.com/en/telemetry",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "from crewai import Agent, Crew"
+    ],
+    "good": [
+     "# CREWAI_DISABLE_TELEMETRY=true\nfrom crewai import Agent, Crew"
+    ]
+   }
+  },
+  {
+   "id": "telemetry-mlflow",
+   "title": "MLflow 3 sends usage telemetry",
+   "category": "privacy",
+   "severity": "info",
+   "files": [
+    "python",
+    "deps"
+   ],
+   "once": true,
+   "pattern": [
+    "^\\s*import mlflow\\b",
+    "^\\s*from mlflow\\b",
+    "^\\s*mlflow(?:\\[|\\s*[=<>~]|\\s*$)"
+   ],
+   "flags": "m",
+   "unlessProject": "\\bMLFLOW_DISABLE_TELEMETRY\\b|\\bDO_NOT_TRACK\\b",
+   "optOut": "MLFLOW_DISABLE_TELEMETRY=true",
+   "message": "MLflow 3 collects usage telemetry unless MLFLOW_DISABLE_TELEMETRY (or DO_NOT_TRACK) is set.",
+   "fix": "Set MLFLOW_DISABLE_TELEMETRY=true.",
+   "learn": [
+    "/code/mlflow-experiment-tracking/"
+   ],
+   "source": "https://mlflow.org/docs/latest/community/usage-tracking/",
+   "checked": "2026-12-14",
+   "examples": {
+    "bad": [
+     "import mlflow\nmlflow.set_experiment(\"x\")"
+    ],
+    "good": [
+     "# MLFLOW_DISABLE_TELEMETRY=true\nimport mlflow"
+    ]
+   }
+  }
+ ]
+}

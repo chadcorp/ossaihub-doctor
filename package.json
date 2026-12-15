@@ -1,0 +1,56 @@
+{
+  "name": "ossaihub-doctor",
+  "version": "0.1.0",
+  "description": "One-command checkup for AI projects: finds retired model IDs, removed AI library APIs, leaked keys, compromised packages and telemetry, then fixes what it can. Offline, zero dependencies.",
+  "type": "module",
+  "bin": {
+    "ossaihub-doctor": "bin/ossaihub-doctor.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./rules/models.json": "./rules/models.json",
+    "./rules/rules.json": "./rules/rules.json"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "rules/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check-rules": "node scripts/check-rules.js",
+    "demo": "node scripts/render-demo.js",
+    "doctor": "node bin/ossaihub-doctor.js"
+  },
+  "keywords": [
+    "ai",
+    "llm",
+    "openai",
+    "anthropic",
+    "claude",
+    "gemini",
+    "langchain",
+    "deprecation",
+    "model-deprecation",
+    "linter",
+    "security",
+    "supply-chain",
+    "cli",
+    "doctor"
+  ],
+  "homepage": "https://ossaihub.com/doctor/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chadcorp/ossaihub-doctor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/chadcorp/ossaihub-doctor/issues"
+  },
+  "author": "OSS AI Hub (https://ossaihub.com)",
+  "license": "MIT"
+}

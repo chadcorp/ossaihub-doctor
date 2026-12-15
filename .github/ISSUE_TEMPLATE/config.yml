@@ -1,5 +1,0 @@
-blank_issues_enabled: true
-contact_links:
-  - name: Security vulnerability
-    url: https://github.com/chadcorp/warden/blob/main/SECURITY.md
-    about: Do NOT open a public issue for a security bug. Follow responsible disclosure.

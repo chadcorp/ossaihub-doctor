@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="868" height="3355" viewBox="0 0 868 3355" role="img" aria-label="ossaihub-doctor terminal output on a demo AI app">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:14px}</style>
+<rect width="868" height="3355" rx="10" fill="#14161b"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
+<text x="434" y="25" fill="#8b949e" text-anchor="middle" font-size="13">npx ossaihub-doctor</text>
+<text x="38.8" y="78" fill="#a4ffff" font-weight="700" xml:space="preserve">ossaihub-doctor</text>
+<text x="173.2" y="78" fill="#7f8c98" xml:space="preserve">0.1.0</text>
+<text x="232.0" y="78" fill="#e6e6e6" font-weight="700" xml:space="preserve">AI project checkup</text>
+<text x="22.0" y="97" fill="#7f8c98" xml:space="preserve">  91 rules, checked 2026-12-14  ·  as of 2026-12-14  ·  9 files in 19 ms</text>
+<rect x="38.8" y="121" width="84.0" height="18" fill="#d64545" rx="2"/>
+<text x="38.8" y="135" fill="#ffffff" font-weight="700" xml:space="preserve"> CRITICAL </text>
+<text x="139.6" y="135" fill="#e6e6e6" font-weight="700" xml:space="preserve">An AI API key is exposed to the browser</text>
+<text x="55.6" y="154" fill="#9aedfe" xml:space="preserve">web/ai.ts:4</text>
+<text x="164.8" y="154" fill="#7f8c98" xml:space="preserve">apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY,</text>
+<text x="55.6" y="173" fill="#9aedfe" xml:space="preserve">web/ai.ts:5</text>
+<text x="164.8" y="173" fill="#7f8c98" xml:space="preserve">dangerouslyAllowBrowser: true,</text>
+<text x="22.0" y="192" fill="#e6e6e6" xml:space="preserve">    Environment variables with a public prefix (NEXT_PUBLIC_, VITE_,</text>
+<text x="22.0" y="211" fill="#e6e6e6" xml:space="preserve">    REACT_APP_, EXPO_PUBLIC_ ...) are copied into the JavaScript bundle, and</text>
+<text x="22.0" y="230" fill="#e6e6e6" xml:space="preserve">    dangerouslyAllowBrowser: true runs the SDK in the browser. Either way</text>
+<text x="22.0" y="249" fill="#e6e6e6" xml:space="preserve">    every visitor can read your key.</text>
+<text x="55.6" y="268" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="268" fill="#e6e6e6" xml:space="preserve">   Call the model from a server route or edge function that holds the</text>
+<text x="22.0" y="287" fill="#e6e6e6" xml:space="preserve">          key, and have the browser call that route.</text>
+<text x="55.6" y="306" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="306" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/ai-key-in-browser-bundle/</text>
+<rect x="38.8" y="330" width="84.0" height="18" fill="#d64545" rx="2"/>
+<text x="38.8" y="344" fill="#ffffff" font-weight="700" xml:space="preserve"> CRITICAL </text>
+<text x="139.6" y="344" fill="#e6e6e6" font-weight="700" xml:space="preserve">A compromised LiteLLM release is pinned</text>
+<text x="55.6" y="363" fill="#9aedfe" xml:space="preserve">requirements.txt:3</text>
+<text x="223.6" y="363" fill="#7f8c98" xml:space="preserve">litellm==1.82.8</text>
+<text x="22.0" y="382" fill="#e6e6e6" xml:space="preserve">    litellm 1.82.7 and 1.82.8 (March 2026) and 1.107.0 (October 2026, PyPI</text>
+<text x="22.0" y="401" fill="#e6e6e6" xml:space="preserve">    wheels and Docker images) shipped credential-stealing malware. 1.107.0</text>
+<text x="22.0" y="420" fill="#e6e6e6" xml:space="preserve">    runs on every Python start through a .pth file, even if your code never</text>
+<text x="22.0" y="439" fill="#e6e6e6" xml:space="preserve">    imports litellm.</text>
+<text x="55.6" y="458" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="458" fill="#e6e6e6" xml:space="preserve">   Pin a clean release (1.82.6 or earlier, or 1.106.4, or a later</text>
+<text x="22.0" y="477" fill="#e6e6e6" xml:space="preserve">          verified release). On any machine that installed a bad version:</text>
+<text x="22.0" y="496" fill="#e6e6e6" xml:space="preserve">          delete litellm_init.pth, cook.pth, cook.py and sitecustomize.py</text>
+<text x="22.0" y="515" fill="#e6e6e6" xml:space="preserve">          from site-packages, rebuild the environment, and rotate every</text>
+<text x="22.0" y="534" fill="#e6e6e6" xml:space="preserve">          credential that machine could reach.</text>
+<text x="106.0" y="553" fill="#5af78e" xml:space="preserve">⚡ auto-fixable:</text>
+<text x="248.8" y="553" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix</text>
+<text x="55.6" y="572" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="572" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/litellm-compromised-release/</text>
+<text x="38.8" y="610" fill="#ff6b6b" font-weight="700" xml:space="preserve">✖ ERROR</text>
+<text x="114.4" y="610" fill="#e6e6e6" font-weight="700" xml:space="preserve">"claude-3-5-sonnet-20241022" was shut down on 2025-10-28</text>
+<text x="55.6" y="629" fill="#9aedfe" xml:space="preserve">app/chat.py:19</text>
+<text x="190.0" y="629" fill="#7f8c98" xml:space="preserve">model="claude-3-5-sonnet-20241022",</text>
+<text x="55.6" y="648" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="648" fill="#e6e6e6" xml:space="preserve">   Switch to "claude-sonnet-5-5" (Anthropic's listed replacement).</text>
+<text x="106.0" y="667" fill="#5af78e" xml:space="preserve">⚡ auto-fixable:</text>
+<text x="248.8" y="667" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix</text>
+<text x="55.6" y="686" fill="#7f8c98" xml:space="preserve">note</text>
+<text x="106.0" y="686" fill="#7f8c98" xml:space="preserve">Dates are for Anthropic's own API. Amazon Bedrock and</text>
+<text x="22.0" y="705" fill="#e6e6e6" xml:space="preserve">          Google-managed Vertex set their own schedules.</text>
+<text x="55.6" y="724" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="724" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/anthropic-claude-3-models/</text>
+<text x="38.8" y="762" fill="#ff6b6b" font-weight="700" xml:space="preserve">✖ ERROR</text>
+<text x="114.4" y="762" fill="#e6e6e6" font-weight="700" xml:space="preserve">"gpt-3.5-turbo" was shut down on 2026-10-23</text>
+<text x="55.6" y="781" fill="#9aedfe" xml:space="preserve">app/rag.py:4</text>
+<text x="173.2" y="781" fill="#7f8c98" xml:space="preserve">llm = ChatOpenAI(model="gpt-3.5-turbo")</text>
+<text x="55.6" y="800" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="800" fill="#e6e6e6" xml:space="preserve">   Switch to "gpt-5.6-terra" (OpenAI's listed replacement).</text>
+<text x="106.0" y="819" fill="#5af78e" xml:space="preserve">⚡ auto-fixable:</text>
+<text x="248.8" y="819" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix</text>
+<text x="55.6" y="838" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="838" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/openai-legacy-chat-models/</text>
+<text x="38.8" y="876" fill="#ff6b6b" font-weight="700" xml:space="preserve">✖ ERROR</text>
+<text x="114.4" y="876" fill="#e6e6e6" font-weight="700" xml:space="preserve">temperature, top_p or top_k is sent to Claude</text>
+<text x="55.6" y="895" fill="#9aedfe" xml:space="preserve">app/chat.py:21</text>
+<text x="190.0" y="895" fill="#7f8c98" xml:space="preserve">temperature=0.2,</text>
+<text x="22.0" y="914" fill="#e6e6e6" xml:space="preserve">    API version 2026-10-21 (sent by anthropic-python 2.20+ and current SDKs)</text>
+<text x="22.0" y="933" fill="#e6e6e6" xml:space="preserve">    removed temperature, top_p and top_k: requests return 400, and the</text>
+<text x="22.0" y="952" fill="#e6e6e6" xml:space="preserve">    Python SDK raises TypeError on the temperature argument. Older API</text>
+<text x="22.0" y="971" fill="#e6e6e6" xml:space="preserve">    versions already reject non-default values on Claude 4.7 and later.</text>
+<text x="55.6" y="990" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="990" fill="#e6e6e6" xml:space="preserve">   Remove the sampling parameters and steer behaviour with the prompt</text>
+<text x="22.0" y="1009" fill="#e6e6e6" xml:space="preserve">          and the effort setting.</text>
+<text x="55.6" y="1028" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="1028" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/anthropic-sampling-params-removed/</text>
+<text x="38.8" y="1066" fill="#ff6b6b" font-weight="700" xml:space="preserve">✖ ERROR</text>
+<text x="114.4" y="1066" fill="#e6e6e6" font-weight="700" xml:space="preserve">Imports that LangChain 1.0 removed from the langchain package</text>
+<text x="55.6" y="1085" fill="#9aedfe" xml:space="preserve">app/rag.py:1</text>
+<text x="173.2" y="1085" fill="#7f8c98" xml:space="preserve">from langchain.chat_models import ChatOpenAI</text>
+<text x="22.0" y="1104" fill="#e6e6e6" xml:space="preserve">    LangChain 1.0 slimmed the langchain package down to agents, chat_models</text>
+<text x="22.0" y="1123" fill="#e6e6e6" xml:space="preserve">    (init_chat_model), embeddings (init_embeddings), messages, tools and a</text>
+<text x="22.0" y="1142" fill="#e6e6e6" xml:space="preserve">    few helpers. Legacy modules, model classes and chains moved to</text>
+<text x="22.0" y="1161" fill="#e6e6e6" xml:space="preserve">    langchain-classic or partner packages, so these imports fail on</text>
+<text x="22.0" y="1180" fill="#e6e6e6" xml:space="preserve">    langchain 1.x.</text>
+<text x="55.6" y="1199" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="1199" fill="#e6e6e6" xml:space="preserve">   Import models from partner packages (langchain_openai,</text>
+<text x="22.0" y="1218" fill="#e6e6e6" xml:space="preserve">          langchain_anthropic ...), core types from langchain_core, and</text>
+<text x="22.0" y="1237" fill="#e6e6e6" xml:space="preserve">          build agents with langchain.agents.create_agent. Install</text>
+<text x="22.0" y="1256" fill="#e6e6e6" xml:space="preserve">          langchain-classic only as a stopgap.</text>
+<text x="55.6" y="1275" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="1275" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/langchain-v1-removed-imports/</text>
+<text x="38.8" y="1313" fill="#ff6b6b" font-weight="700" xml:space="preserve">✖ ERROR</text>
+<text x="114.4" y="1313" fill="#e6e6e6" font-weight="700" xml:space="preserve">qdrant-client search() was removed</text>
+<text x="55.6" y="1332" fill="#9aedfe" xml:space="preserve">app/rag.py:9</text>
+<text x="173.2" y="1332" fill="#7f8c98" xml:space="preserve">return qdrant.search(collection_name="docs", query_vector=vector, limit=5)</text>
+<text x="22.0" y="1351" fill="#e6e6e6" xml:space="preserve">    Current qdrant-client releases (1.20) have no search(): calls raise</text>
+<text x="22.0" y="1370" fill="#e6e6e6" xml:space="preserve">    AttributeError.</text>
+<text x="55.6" y="1389" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="1389" fill="#e6e6e6" xml:space="preserve">   Use client.query_points(collection_name, query=vector,</text>
+<text x="22.0" y="1408" fill="#e6e6e6" xml:space="preserve">          limit=k).points. For hybrid search use prefetch +</text>
+<text x="22.0" y="1427" fill="#e6e6e6" xml:space="preserve">          FusionQuery/RrfQuery.</text>
+<text x="55.6" y="1446" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="1446" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/qdrant-search-removed/</text>
+<text x="38.8" y="1484" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="1484" fill="#e6e6e6" font-weight="700" xml:space="preserve">"gpt-4o-mini" shuts down on 2027-01-14 (in 31 days)</text>
+<text x="55.6" y="1503" fill="#9aedfe" xml:space="preserve">app/chat.py:11</text>
+<text x="190.0" y="1503" fill="#7f8c98" xml:space="preserve">model="gpt-4o-mini",</text>
+<text x="55.6" y="1522" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="1522" fill="#e6e6e6" xml:space="preserve">   Switch to "gpt-6-luna" (OpenAI's listed replacement). GPT-6 models</text>
+<text x="22.0" y="1541" fill="#e6e6e6" xml:space="preserve">          take max_completion_tokens (Chat Completions) or max_output_tokens</text>
+<text x="22.0" y="1560" fill="#e6e6e6" xml:space="preserve">          (Responses) instead of max_tokens, and OpenAI says to drop</text>
+<text x="22.0" y="1579" fill="#e6e6e6" xml:space="preserve">          temperature/top_p unless reasoning effort is "none". Fine-tuned</text>
+<text x="22.0" y="1598" fill="#e6e6e6" xml:space="preserve">          ft:gpt-4o* models stop with their base model.</text>
+<text x="106.0" y="1617" fill="#f3f99d" xml:space="preserve">⚡ auto-fixable after review:</text>
+<text x="358.0" y="1617" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix --unsafe</text>
+<text x="55.6" y="1636" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="1636" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/openai-gpt-4o-gpt-4-1/</text>
+<text x="38.8" y="1674" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="1674" fill="#e6e6e6" font-weight="700" xml:space="preserve">"whisper-1" shuts down on 2027-02-26 (in 74 days)</text>
+<text x="55.6" y="1693" fill="#9aedfe" xml:space="preserve">app/transcribe.py:8</text>
+<text x="232.0" y="1693" fill="#7f8c98" xml:space="preserve">return client.audio.transcriptions.create(model="whisper-1", file=f).text</text>
+<text x="55.6" y="1712" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="1712" fill="#e6e6e6" xml:space="preserve">   Switch to "gpt-transcribe" (OpenAI's listed replacement). OpenAI</text>
+<text x="22.0" y="1731" fill="#e6e6e6" xml:space="preserve">          lists gpt-transcribe for files and gpt-live-transcribe for live</text>
+<text x="22.0" y="1750" fill="#e6e6e6" xml:space="preserve">          audio. /v1/audio/translations also shuts down on 2027-02-26</text>
+<text x="22.0" y="1769" fill="#e6e6e6" xml:space="preserve">          (replacement: /v1/realtime/translations).</text>
+<text x="106.0" y="1788" fill="#f3f99d" xml:space="preserve">⚡ auto-fixable after review:</text>
+<text x="358.0" y="1788" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix --unsafe</text>
+<text x="55.6" y="1807" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="1807" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/openai-whisper-1-and-transcribe/</text>
+<text x="38.8" y="1845" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="1845" fill="#e6e6e6" font-weight="700" xml:space="preserve">A Gradio app opens a public share link</text>
+<text x="55.6" y="1864" fill="#9aedfe" xml:space="preserve">app/ui.py:5</text>
+<text x="164.8" y="1864" fill="#7f8c98" xml:space="preserve">demo.launch(share=True)</text>
+<text x="22.0" y="1883" fill="#e6e6e6" xml:space="preserve">    share=True publishes your app on a public gradio.live URL. Anyone with</text>
+<text x="22.0" y="1902" fill="#e6e6e6" xml:space="preserve">    the link can use it, and every model call is billed to you.</text>
+<text x="55.6" y="1921" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="1921" fill="#e6e6e6" xml:space="preserve">   Remove share=True, or add auth=(user, password) or an auth</text>
+<text x="22.0" y="1940" fill="#e6e6e6" xml:space="preserve">          function.</text>
+<text x="55.6" y="1959" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="1959" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/gradio-public-share-link/</text>
+<text x="38.8" y="1997" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="1997" fill="#e6e6e6" font-weight="700" xml:space="preserve">langgraph.prebuilt.create_react_agent is deprecated</text>
+<text x="55.6" y="2016" fill="#9aedfe" xml:space="preserve">app/agent.py:3</text>
+<text x="190.0" y="2016" fill="#7f8c98" xml:space="preserve">from langgraph.prebuilt import create_react_agent</text>
+<text x="22.0" y="2035" fill="#e6e6e6" xml:space="preserve">    LangGraph 1.x marks create_react_agent deprecated</text>
+<text x="22.0" y="2054" fill="#e6e6e6" xml:space="preserve">    (LangGraphDeprecatedSinceV10): it moved to</text>
+<text x="22.0" y="2073" fill="#e6e6e6" xml:space="preserve">    langchain.agents.create_agent.</text>
+<text x="55.6" y="2092" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="2092" fill="#e6e6e6" xml:space="preserve">   Use from langchain.agents import create_agent (tools, middleware</text>
+<text x="22.0" y="2111" fill="#e6e6e6" xml:space="preserve">          for retries/limits/human approval).</text>
+<text x="55.6" y="2130" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="2130" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/langgraph-create-react-agent-moved/</text>
+<text x="38.8" y="2168" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="2168" fill="#e6e6e6" font-weight="700" xml:space="preserve">Ollama is reachable from other machines without authentication</text>
+<text x="55.6" y="2187" fill="#9aedfe" xml:space="preserve">docker-compose.yml:5</text>
+<text x="240.4" y="2187" fill="#7f8c98" xml:space="preserve">- "11434:11434"</text>
+<text x="22.0" y="2206" fill="#e6e6e6" xml:space="preserve">    Ollama's HTTP API has no login. Anyone who can reach port 11434 can run</text>
+<text x="22.0" y="2225" fill="#e6e6e6" xml:space="preserve">    your models, pull new ones and delete them. Docker publishes</text>
+<text x="22.0" y="2244" fill="#e6e6e6" xml:space="preserve">    "11434:11434" on every network interface, not just localhost.</text>
+<text x="55.6" y="2263" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="2263" fill="#e6e6e6" xml:space="preserve">   Publish the port on localhost only ("127.0.0.1:11434:11434"), or</text>
+<text x="22.0" y="2282" fill="#e6e6e6" xml:space="preserve">          keep Ollama on a private Docker network and put a reverse proxy</text>
+<text x="22.0" y="2301" fill="#e6e6e6" xml:space="preserve">          with authentication in front of it.</text>
+<text x="106.0" y="2320" fill="#f3f99d" xml:space="preserve">⚡ auto-fixable after review:</text>
+<text x="358.0" y="2320" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix --unsafe</text>
+<text x="55.6" y="2339" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="2339" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/ollama-exposed-without-auth/</text>
+<text x="38.8" y="2377" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="2377" fill="#e6e6e6" font-weight="700" xml:space="preserve">respx mocks don't intercept openai-python 3.x</text>
+<text x="55.6" y="2396" fill="#9aedfe" xml:space="preserve">tests/test_chat.py:1</text>
+<text x="240.4" y="2396" fill="#7f8c98" xml:space="preserve">import respx</text>
+<text x="22.0" y="2415" fill="#e6e6e6" xml:space="preserve">    openai-python 3.x is built on httpx2, and respx 0.23 patches only the</text>
+<text x="22.0" y="2434" fill="#e6e6e6" xml:space="preserve">    old httpx. The mocks match nothing, so your "offline" tests call the</text>
+<text x="22.0" y="2453" fill="#e6e6e6" xml:space="preserve">    real API and spend real money.</text>
+<text x="55.6" y="2472" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="2472" fill="#e6e6e6" xml:space="preserve">   Pass</text>
+<text x="22.0" y="2491" fill="#e6e6e6" xml:space="preserve">          OpenAI(http_client=httpx2.Client(transport=httpx2.MockTransport(handler))),</text>
+<text x="22.0" y="2510" fill="#e6e6e6" xml:space="preserve">          or record and replay with vcrpy 8.2+ / pytest-recording.</text>
+<text x="55.6" y="2529" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="2529" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/respx-cannot-mock-openai-v3/</text>
+<text x="38.8" y="2567" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
+<text x="106.0" y="2567" fill="#e6e6e6" font-weight="700" xml:space="preserve">An LLM SQL agent may be able to change or delete data</text>
+<text x="55.6" y="2586" fill="#9aedfe" xml:space="preserve">app/agent.py:6</text>
+<text x="190.0" y="2586" fill="#7f8c98" xml:space="preserve">sql_agent = create_sql_agent(llm=None, db=db)</text>
+<text x="22.0" y="2605" fill="#e6e6e6" xml:space="preserve">    The agent runs whatever SQL the model writes. In our own tests the old</text>
+<text x="22.0" y="2624" fill="#e6e6e6" xml:space="preserve">    LangChain SQLDatabase tool executed a DELETE. A prompt injection in a</text>
+<text x="22.0" y="2643" fill="#e6e6e6" xml:space="preserve">    row or a document can do the same.</text>
+<text x="55.6" y="2662" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="2662" fill="#e6e6e6" xml:space="preserve">   Connect with a read-only database user (or SQLite mode=ro plus an</text>
+<text x="22.0" y="2681" fill="#e6e6e6" xml:space="preserve">          authorizer), cap rows and time, and require human approval before</text>
+<text x="22.0" y="2700" fill="#e6e6e6" xml:space="preserve">          any write.</text>
+<text x="55.6" y="2719" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="2719" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/sql-agent-write-access/</text>
+<text x="38.8" y="2757" fill="#9aedfe" font-weight="700" xml:space="preserve">● NOTE</text>
+<text x="106.0" y="2757" fill="#e6e6e6" font-weight="700" xml:space="preserve">langchain-community is being sunset</text>
+<text x="55.6" y="2776" fill="#9aedfe" xml:space="preserve">app/agent.py:1</text>
+<text x="190.0" y="2776" fill="#7f8c98" xml:space="preserve">from langchain_community.utilities import SQLDatabase</text>
+<text x="22.0" y="2795" fill="#e6e6e6" xml:space="preserve">    langchain-community 0.4.x prints a sunset DeprecationWarning on import.</text>
+<text x="22.0" y="2814" fill="#e6e6e6" xml:space="preserve">    Integrations are moving to dedicated partner packages.</text>
+<text x="55.6" y="2833" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="2833" fill="#e6e6e6" xml:space="preserve">   Switch each integration to its partner package (langchain-qdrant,</text>
+<text x="22.0" y="2852" fill="#e6e6e6" xml:space="preserve">          langchain-ollama, langchain-postgres ...) where one exists.</text>
+<text x="55.6" y="2871" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="2871" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/langchain-community-sunset/</text>
+<text x="38.8" y="2909" fill="#9aedfe" font-weight="700" xml:space="preserve">● NOTE</text>
+<text x="106.0" y="2909" fill="#e6e6e6" font-weight="700" xml:space="preserve">Gradio sends analytics</text>
+<text x="55.6" y="2928" fill="#9aedfe" xml:space="preserve">app/ui.py:1</text>
+<text x="164.8" y="2928" fill="#7f8c98" xml:space="preserve">import gradio as gr</text>
+<text x="22.0" y="2947" fill="#e6e6e6" xml:space="preserve">    Gradio sends basic usage telemetry unless analytics are turned off</text>
+<text x="22.0" y="2966" fill="#e6e6e6" xml:space="preserve">    (analytics_enabled defaults to GRADIO_ANALYTICS_ENABLED, else True).</text>
+<text x="55.6" y="2985" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="2985" fill="#e6e6e6" xml:space="preserve">   Set GRADIO_ANALYTICS_ENABLED=False or pass analytics_enabled=False</text>
+<text x="22.0" y="3004" fill="#e6e6e6" xml:space="preserve">          to Blocks/Interface.</text>
+<text x="55.6" y="3023" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="3023" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/telemetry-gradio/</text>
+<text x="38.8" y="3061" fill="#9aedfe" font-weight="700" xml:space="preserve">● NOTE</text>
+<text x="106.0" y="3061" fill="#e6e6e6" font-weight="700" xml:space="preserve">Ragas sends usage telemetry</text>
+<text x="55.6" y="3080" fill="#9aedfe" xml:space="preserve">requirements.txt:7</text>
+<text x="223.6" y="3080" fill="#7f8c98" xml:space="preserve">ragas==0.4.4</text>
+<text x="22.0" y="3099" fill="#e6e6e6" xml:space="preserve">    Ragas collects usage telemetry unless RAGAS_DO_NOT_TRACK is set.</text>
+<text x="55.6" y="3118" fill="#5af78e" xml:space="preserve">fix</text>
+<text x="80.8" y="3118" fill="#e6e6e6" xml:space="preserve">   Set RAGAS_DO_NOT_TRACK=true.</text>
+<text x="55.6" y="3137" fill="#57c7ff" xml:space="preserve">docs</text>
+<text x="106.0" y="3137" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/telemetry-ragas/</text>
+<text x="22.0" y="3175" fill="#7f8c98" xml:space="preserve">  ──────────────────────────────────────────────────────────────────────</text>
+<text x="38.8" y="3194" fill="#e6e6e6" font-weight="700" xml:space="preserve">Health</text>
+<text x="106.0" y="3194" fill="#e6e6e6" font-weight="700" xml:space="preserve">15/100</text>
+<text x="173.2" y="3194" fill="#ff6b6b" xml:space="preserve">███</text>
+<text x="198.4" y="3194" fill="#7f8c98" xml:space="preserve">░░░░░░░░░░░░░░░░░</text>
+<text x="358.0" y="3194" fill="#ff6b6b" font-weight="700" xml:space="preserve">CRITICAL</text>
+<text x="38.8" y="3213" fill="#ff6b6b" font-weight="700" xml:space="preserve">2 critical</text>
+<text x="122.8" y="3213" fill="#7f8c98" xml:space="preserve"> · </text>
+<text x="148.0" y="3213" fill="#ff6b6b" xml:space="preserve">5 errors</text>
+<text x="215.2" y="3213" fill="#7f8c98" xml:space="preserve"> · </text>
+<text x="240.4" y="3213" fill="#f3f99d" xml:space="preserve">7 warnings</text>
+<text x="324.4" y="3213" fill="#7f8c98" xml:space="preserve"> · </text>
+<text x="349.6" y="3213" fill="#9aedfe" xml:space="preserve">3 notes</text>
+<text x="425.2" y="3213" fill="#7f8c98" xml:space="preserve">(18 findings in 9 files)</text>
+<text x="22.0" y="3251" fill="#e6e6e6" xml:space="preserve">  ⏳ </text>
+<text x="64.0" y="3251" fill="#e6e6e6" font-weight="700" xml:space="preserve">Next deadline:</text>
+<text x="181.6" y="3251" fill="#e6e6e6" xml:space="preserve"> gpt-4o-mini shuts down on 2027-01-14 </text>
+<text x="500.8" y="3251" fill="#f3f99d" xml:space="preserve">(in 31 days)</text>
+<text x="22.0" y="3270" fill="#e6e6e6" xml:space="preserve">  🔧 </text>
+<text x="64.0" y="3270" fill="#e6e6e6" font-weight="700" xml:space="preserve">3 safe fixes</text>
+<text x="164.8" y="3270" fill="#e6e6e6" xml:space="preserve"> ready:  </text>
+<text x="240.4" y="3270" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --fix</text>
+<text x="450.4" y="3270" fill="#7f8c98" xml:space="preserve">  (+3 more with --unsafe)</text>
+<text x="22.0" y="3289" fill="#e6e6e6" xml:space="preserve">  🔕 </text>
+<text x="64.0" y="3289" fill="#e6e6e6" font-weight="700" xml:space="preserve">2 libraries</text>
+<text x="156.4" y="3289" fill="#e6e6e6" xml:space="preserve"> here send telemetry:  </text>
+<text x="349.6" y="3289" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --telemetry-env</text>
+<text x="22.0" y="3308" fill="#e6e6e6" xml:space="preserve">  🏷️  Badge for your README:  </text>
+<text x="274.0" y="3308" fill="#9aedfe" xml:space="preserve">npx ossaihub-doctor --badge</text>
+<text x="38.8" y="3327" fill="#7f8c98" xml:space="preserve">Every rule, with sources:</text>
+<text x="257.2" y="3327" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/</text>
+</svg>

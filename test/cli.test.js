@@ -1,0 +1,191 @@
+// End-to-end tests of the command line against the demo app.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { main } from '../src/cli.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const DEMO = join(here, '..', 'examples', 'rotting-ai-app');
+
+function sink() {
+  let data = '';
+  return { write: (s) => { data += s; return true; }, get text() { return data; }, isTTY: false };
+}
+
+async function run(args, cwd) {
+  const stdout = sink();
+  const stderr = sink();
+  const code = await main(args, { stdout, stderr, cwd });
+  return { code, out: stdout.text, err: stderr.text };
+}
+
+function copyDemo() {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-cli-'));
+  cpSync(DEMO, dir, { recursive: true });
+  return dir;
+}
+
+test('scan of the demo app finds the planted problems and exits 1', async () => {
+  const { code, out } = await run(['--as-of', '2026-12-14', '--no-color', DEMO], here);
+  assert.equal(code, 1);
+  for (const needle of ['A compromised LiteLLM release is pinned', '"gpt-3.5-turbo" was shut down on 2026-10-23',
+    '"gpt-4o-mini" shuts down on 2027-01-14 (in 31 days)', 'qdrant-client search() was removed', 'Health']) {
+    assert.ok(out.includes(needle), `missing: ${needle}`);
+  }
+  assert.ok(!out.includes('\x1b['), 'no color codes with --no-color');
+});
+
+test('--json output is valid and complete', async () => {
+  const { out } = await run(['--as-of', '2026-12-14', '--json', DEMO], here);
+  const j = JSON.parse(out);
+  assert.equal(j.tool.name, 'ossaihub-doctor');
+  assert.ok(j.score >= 0 && j.score < 50);
+  assert.ok(j.findings.length > 10);
+  const f = j.findings.find((x) => x.ruleId === 'openai-legacy-chat-models');
+  assert.equal(f.file, 'app/rag.py');
+  assert.equal(f.line, 4);
+  assert.equal(f.autofix.replacement, 'gpt-5.6-terra');
+  assert.equal(f.url, 'https://ossaihub.com/doctor/openai-legacy-chat-models/');
+});
+
+test('--sarif output follows SARIF 2.1.0 shape', async () => {
+  const { out } = await run(['--as-of', '2026-12-14', '--sarif', DEMO], here);
+  const s = JSON.parse(out);
+  assert.equal(s.version, '2.1.0');
+  const run0 = s.runs[0];
+  assert.ok(run0.tool.driver.rules.length > 5);
+  for (const r of run0.results) {
+    assert.ok(run0.tool.driver.rules[r.ruleIndex].id === r.ruleId);
+    assert.ok(['error', 'warning', 'note'].includes(r.level));
+  }
+});
+
+test('--markdown renders a table', async () => {
+  const { out } = await run(['--as-of', '2026-12-14', '--markdown', DEMO], here);
+  assert.match(out, /^## 🩺 ossaihub-doctor: \d+\/100/);
+  assert.ok(out.includes('| Severity | Problem | Where | Fix |'));
+});
+
+test('--as-of moves deadlines: gpt-4o becomes an error after 2027-01-14', async () => {
+  const { out } = await run(['--as-of', '2027-02-01', '--json', DEMO], here);
+  const f = JSON.parse(out).findings.find((x) => x.model && x.model.id === 'gpt-4o-mini');
+  assert.equal(f.severity, 'error');
+});
+
+test('--fix applies only safe fixes, then --unsafe applies the rest', async () => {
+  const dir = copyDemo();
+  try {
+    let r = await run(['--as-of', '2026-12-14', '--fix', '--no-color', '.'], dir);
+    assert.equal(r.code, 0);
+    const rag = readFileSync(join(dir, 'app/rag.py'), 'utf8');
+    assert.ok(rag.includes('model="gpt-5.6-terra"'));
+    assert.ok(readFileSync(join(dir, 'requirements.txt'), 'utf8').includes('litellm==1.106.4'));
+    assert.ok(readFileSync(join(dir, 'app/chat.py'), 'utf8').includes('model="gpt-4o-mini"'), 'unsafe fix not applied without --unsafe');
+    r = await run(['--as-of', '2026-12-14', '--fix', '--unsafe', '--no-color', '.'], dir);
+    assert.ok(readFileSync(join(dir, 'app/chat.py'), 'utf8').includes('model="gpt-6-luna"'));
+    assert.ok(readFileSync(join(dir, 'docker-compose.yml'), 'utf8').includes('"127.0.0.1:11434:11434"'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--fix --dry-run writes nothing', async () => {
+  const dir = copyDemo();
+  try {
+    const before = readFileSync(join(dir, 'app/rag.py'), 'utf8');
+    const r = await run(['--fix', '--dry-run', '--no-color', '.'], dir);
+    assert.ok(r.out.includes('Dry run'));
+    assert.equal(readFileSync(join(dir, 'app/rag.py'), 'utf8'), before);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('doctor-ignore comments and the config file silence findings', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-ign-'));
+  try {
+    writeFileSync(join(dir, 'a.py'), 'm = "gpt-3.5-turbo"  # doctor-ignore\n# doctor-ignore-next-line\nn = "gpt-4"\nk = "gpt-4-turbo"  # doctor-ignore: some-other-rule\n');
+    let r = await run(['--json', '--as-of', '2026-12-14', '.'], dir);
+    let ids = JSON.parse(r.out).findings.map((f) => f.model.id);
+    assert.deepEqual(ids, ['gpt-4-turbo']);
+    writeFileSync(join(dir, '.ossaihub-doctor.json'), JSON.stringify({ disable: ['openai-legacy-chat-models'] }));
+    r = await run(['--json', '.'], dir);
+    assert.equal(JSON.parse(r.out).findings.length, 0);
+    assert.equal(r.code, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('notebooks are scanned cell by cell', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-nb-'));
+  try {
+    const nb = { cells: [{ cell_type: 'markdown', source: ['# hi'] }, { cell_type: 'code', source: ['import openai\n', 'r = openai.ChatCompletion.create(model="gpt-4", messages=m)\n'] }], nbformat: 4 };
+    writeFileSync(join(dir, 'demo.ipynb'), JSON.stringify(nb));
+    const r = await run(['--json', '--as-of', '2026-12-14', '.'], dir);
+    const locs = JSON.parse(r.out).findings.map((f) => f.location).sort();
+    assert.deepEqual(locs, ['demo.ipynb [cell 2]:2', 'demo.ipynb [cell 2]:2']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('telemetry rules are suppressed when the opt-out is set anywhere', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-tel-'));
+  try {
+    writeFileSync(join(dir, 'app.py'), 'import gradio as gr\nfrom ragas.metrics.collections import Faithfulness\n');
+    let r = await run(['--telemetry-env', '.'], dir);
+    assert.ok(r.out.includes('GRADIO_ANALYTICS_ENABLED=False'));
+    assert.ok(r.out.includes('RAGAS_DO_NOT_TRACK=true'));
+    writeFileSync(join(dir, '.env'), 'RAGAS_DO_NOT_TRACK=true\n');
+    r = await run(['--telemetry-env', '.'], dir);
+    assert.ok(!r.out.includes('RAGAS_DO_NOT_TRACK=true'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('secrets are redacted in every output', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-key-'));
+  const key = 'sk-proj-Ab3dEf6hIj9kLm2nOp5qRs8tUv1wXy4zAb7cDe0fGh3i';
+  try {
+    writeFileSync(join(dir, 'k.py'), `KEY = "${key}"\n`);
+    for (const fmt of ['--json', '--sarif', '--markdown', '--no-color']) {
+      const r = await run([fmt, '.'], dir);
+      assert.ok(!r.out.includes(key), `key leaked in ${fmt}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--explain, --rules, --badge, --help and bad options', async () => {
+  let r = await run(['--explain', 'openai-gpt-4o-gpt-4-1', '--no-color'], here);
+  assert.ok(r.out.includes('gpt-4o-2024-11-20') && r.out.includes('gpt-6-luna'));
+  r = await run(['--rules', '--no-color'], here);
+  assert.ok(r.out.includes('Model shutdowns') && r.out.includes('litellm-compromised-release'));
+  r = await run(['--badge', DEMO], here);
+  assert.match(r.out, /img\.shields\.io\/badge\/ossaihub_doctor-\d+%2F100-/);
+  r = await run(['--help'], here);
+  assert.equal(r.code, 0);
+  r = await run(['--nope'], here);
+  assert.equal(r.code, 2);
+  r = await run(['--explain', 'no-such-rule'], here);
+  assert.equal(r.code, 2);
+});
+
+test('a clean project scores 100 and exits 0', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-clean-'));
+  try {
+    mkdirSync(join(dir, 'src'));
+    writeFileSync(join(dir, 'src/app.py'), 'from openai import OpenAI\nclient = OpenAI()\nr = client.responses.create(model="gpt-6-luna", input="hi", store=False)\n');
+    const r = await run(['--json', '.'], dir);
+    assert.equal(r.code, 0);
+    assert.equal(JSON.parse(r.out).score, 100);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
