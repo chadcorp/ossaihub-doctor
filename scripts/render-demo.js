@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const full = process.argv.includes('--full');
 const out = process.argv.find((a) => a.endsWith('.svg')) || join(root, 'docs', full ? 'demo-full.svg' : 'demo.svg');
 
-const res = spawnSync(process.execPath, [join(root, 'bin/ossaihub-doctor.js'), 'examples/rotting-ai-app', '--as-of', '2026-12-14'], {
+const res = spawnSync(process.execPath, [join(root, 'bin/ossaihub-doctor.js'), 'examples/rotting-ai-app', '--as-of', process.env.DOCTOR_DEMO_AS_OF || '2026-12-19'], {
   cwd: root, env: { ...process.env, FORCE_COLOR: '1', NO_COLOR: undefined }, encoding: 'utf8',
 });
 let lines = res.stdout.replace(/\n+$/, '').split('\n');

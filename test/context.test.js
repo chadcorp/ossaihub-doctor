@@ -9,6 +9,7 @@ import { loadRules } from '../src/rules.js';
 import { scanText, scanProject, commentLineRegex, trailingCommentStart } from '../src/engine.js';
 import { fileKinds } from '../src/files.js';
 import { applyFixes, planFixes } from '../src/fix.js';
+import { score, problemKey, groupTitle } from '../src/score.js';
 
 const { rules } = loadRules();
 const models = rules.filter((r) => r.kind === 'model');
@@ -39,9 +40,9 @@ const USES = [
   ['app.py', 'body = "{\\"model\\": \\"gpt-4o\\"}"', ['L1:gpt-4o']],
   ['app.py', 'x = "ft:gpt-4o-mini-2024-07-18:acme::abc123"', ['L1:gpt-4o-mini-2024-07-18']],
   ['app.py', 'u = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=x"', ['L1:gemini-1.5-pro']],
-  ['app.py', 'import openai\nf = "o3"', ['L2:o3']],
+  ['app.py', 'import openai\nllm = ChatOpenAI("o3")', ['L2:o3']],
   ['app.py', 'model="o3"', ['L1:o3 FIXsafe']],
-  ['app.py', 'def ask():\n    """Example:\n\n        client.create(model="gpt-4o")\n    """', ['L4:gpt-4o fix']],
+  ['app.py', 'def ask():\n    """Example:\n\n        client.create(model="gpt-4o")\n    """', ['L4:gpt-4o']],
   // TypeScript
   ['app.ts', "const m = process.env.OPENAI_MODEL || 'gpt-4o';", ['L1:gpt-4o fix']],
   ['app.ts', "type Model = 'gpt-4o' | 'gpt-4o-mini';", ['L1:gpt-4o', 'L1:gpt-4o-mini']],
@@ -73,6 +74,7 @@ const MENTIONS = [
   ['app.py', 'page = {"slug": "gpt-4o", "title": "x"}'],
   ['app.py', '# we used to call gpt-4o here\n# model="gpt-4o"'],
   ['app.py', 'o3 = compute()\nf = "o3"'],
+  ['app.py', 'import openai\norg_id = "o1"'],
   ['app.py', 'def ask():\n    """Works with "gpt-4o" and `gpt-4o-mini`."""'],
   ['app.ts', 'export const GLOSSARY_SLUGS = new Set([\n  "claude-3-opus",\n  "gpt-4o",\n]);'],
   ['app.ts', '<a href="/glossary/gpt-4o/">gpt-4o</a>'],
@@ -92,6 +94,127 @@ for (const [file, text, want] of USES) {
 for (const [file, text] of MENTIONS) {
   test(`mention: ${file}  ${JSON.stringify(text).slice(0, 70)}`, () => assert.deepEqual(scan(file, text), []));
 }
+
+/** Like scan(), but with what the finding is and how loud: "L1:gpt-4/error", "L1:gpt-4/listed", "L1:gpt-4/test". */
+function scanRoles(file, text) {
+  const { findings } = scanText({ rel: file, kinds: fileKinds(file), text, rules: models, asOf: AS_OF });
+  return findings
+    .sort((a, b) => a.line - b.line || a.column - b.column)
+    .map((f) => `L${f.line}:${f.model.id}/${f.model.role || f.severity}`);
+}
+
+test('a name in a list, a table or a comparison is a note; a value that gets sent keeps its severity', () => {
+  const listed = [
+    ['app.py', 'PRICES = {"gpt-4": 0.03, "gpt-4o": 0.005}', ['L1:gpt-4/listed', 'L1:gpt-4o/listed']],
+    ['app.py', 'MODELS = ["gpt-4", "gpt-4o"]', ['L1:gpt-4/listed', 'L1:gpt-4o/listed']],
+    ['app.py', 'SUPPORTED = (\n    "gpt-4",\n    "gpt-4o",\n)', ['L2:gpt-4/listed', 'L3:gpt-4o/listed']],
+    ['app.py', 'if resp.model == "gpt-4":', ['L1:gpt-4/listed']],
+    ['app.py', 'if name in ("gpt-4", "gpt-4o"):', ['L1:gpt-4/listed', 'L1:gpt-4o/listed']],
+    ['app.py', 'match name:\n    case "gpt-4":\n        pass', ['L2:gpt-4/listed']],
+    ['app.py', 'cost = PRICES["gpt-4"]', ['L1:gpt-4/listed']],
+    ['app.py', 'LIMITS = [("gpt-4", 8192), ("gpt-4o", 128000)]', ['L1:gpt-4/listed', 'L1:gpt-4o/listed']],
+    ['app.py', 'ALIASES = {\n    "4": "gpt-4",\n}', ['L2:gpt-4/error']],
+    ['app.ts', "const CATALOG = [{ id: 'gpt-4', name: 'GPT-4' }];", ['L1:gpt-4/listed']],
+    ['app.ts', "type Model = 'gpt-4' | 'gpt-4o';", ['L1:gpt-4/listed', 'L1:gpt-4o/listed']],
+    ['prices.json', '{\n "openai/gpt-4": {"in": 30},\n "model": "gpt-4"\n}', ['L2:gpt-4/listed', 'L3:gpt-4/error']],
+    ['catalog.yaml', '- name: openai/gpt-4\n  weak_model_name: gpt-4o', ['L1:gpt-4/listed', 'L2:gpt-4o/warn']],
+  ];
+  for (const [file, text, want] of listed) assert.deepEqual(scanRoles(file, text), want, text);
+
+  const sent = [
+    ['app.py', 'llm = ChatOpenAI("gpt-4")', ['L1:gpt-4/error']],
+    ['app.py', 'llm = init_chat_model(\n    "gpt-4",\n    temperature=0,\n)', ['L2:gpt-4/error']],
+    ['app.py', 'def default_model():\n    return "gpt-4"', ['L2:gpt-4/error']],
+    ['app.py', 'fallbacks = ["gpt-4", "gpt-4o"]', ['L1:gpt-4/error', 'L1:gpt-4o/warn']],
+    ['app.py', 'client.chat.completions.create(model="gpt-4")', ['L1:gpt-4/error']],
+    ['app.ts', "const m = fast ? 'gpt-4' : 'gpt-4o';", ['L1:gpt-4/error', 'L1:gpt-4o/warn']],
+    ['config.yaml', 'models:\n  - gpt-4\n  - gpt-4o', ['L2:gpt-4/error', 'L3:gpt-4o/warn']],
+  ];
+  for (const [file, text, want] of sent) assert.deepEqual(scanRoles(file, text), want, text);
+
+  // A listed name is a note without a date, and is never rewritten.
+  const { findings } = scanText({ rel: 'app.py', kinds: fileKinds('app.py'), text: 'PRICES = {"gpt-4": 0.03}', rules: models, asOf: AS_OF });
+  assert.equal(findings[0].severity, 'info');
+  assert.equal(findings[0].autofix, null);
+  assert.equal(findings[0].daysLeft, null);
+  assert.match(findings[0].title, /^"gpt-4" is listed here \(shut down on /);
+});
+
+test('family checks, prefix lists and examples inside messages are not reported', () => {
+  const cases = [
+    ['app.py', 'if "gpt-4" in model_name:'],
+    ['app.py', 'if "gpt-4" not in model_name and model_name:'],
+    ['app.py', 'if "gpt-3.5" in model or "gpt-4" in model:'],
+    ['app/migrations/0022_image_model.py', 'field = models.CharField(default="gpt-4", max_length=200)'],
+    ['app.py', 'if model.startswith("gpt-4"):'],
+    ['app.py', 'if model.startswith(("gpt-4", "gpt-4o")):'],
+    ['app.py', 'name = name.replace("gpt-4-turbo-preview", "gpt-4")'],
+    ['app.py', 'import openai\nPREFIXES = ("gpt-", "o1", "o3", "chatgpt-")'],
+    ['app.py', 'ROUTES = {("gpt-", "gpt-4", "chatgpt-"): "openai"}'],
+    ['app.py', 'raise ValueError("Pass a model, e.g. ChatOpenAI(\'gpt-4\')")'],
+    ['app.py', 'HELP = "Use a model string such as \'openai:gpt-4o\'."'],
+    ['app.py', 'FIELDS = {"default_model_placeholder": "gpt-4"}'],
+    ['app.py', 'model: str = Field(examples=["gpt-4"])'],
+    ['main.go', 'if strings.HasPrefix(name, "gpt-4") {'],
+    ['app.ts', "if (name.startsWith('gpt-4') || name.includes('gpt-4o')) {}"],
+  ];
+  for (const [file, text] of cases) assert.deepEqual(scanRoles(file, text), [], text);
+});
+
+test('a setting shown in a docstring, a help text or a message is an example: a note, never rewritten', () => {
+  const examples = [
+    ['app.py', 'HELP = "Set llm=\'openai:gpt-4\' to pick the model."', 'L1'],
+    ['app.py', 'def ask():\n    """Usage:\n\n        llm = LLM(model="gpt-4")\n    """', 'L4'],
+    ['app.py', 'raise RuntimeError(\n    \'  - Pass a different model: Memory(llm="openai/gpt-4")\\n\'\n)', 'L2'],
+    ['cli.py', 'p.add_argument("-m", help=\'Model to use (can be repeated, e.g., -m openai:gpt-4 -m x). \')', 'L1'],
+    ['app.ts', 'throw new Error(`Unknown model. Try createAgent({ model: "x" }) or model="gpt-4".`);', 'L1'],
+  ];
+  for (const [file, text, line] of examples) {
+    assert.deepEqual(scanRoles(file, text), [`${line}:gpt-4/example`], text);
+    assert.ok(!scan(file, text)[0].includes('fix'), text);
+  }
+  // A request body or a command line inside a string is sent as it is: a real use.
+  const sent = [
+    ['app.py', 'body = \'{"model": "gpt-4"}\''],
+    ['app.py', 'subprocess.run("aider --model gpt-4 --yes", shell=True)'],
+    ['app.py', 'body = "{\\"model\\": \\"gpt-4\\"}"'],
+  ];
+  for (const [file, text] of sent) assert.deepEqual(scanRoles(file, text), ['L1:gpt-4/error'], text);
+  // A table of retired models and their replacements is a record, not a setting.
+  assert.deepEqual(scanRoles('deprecations.py', 'ROWS = [\n    Row(retired=date(2024, 1, 4), replacement="gpt-4"),\n]'), ['L2:gpt-4/listed']);
+});
+
+test('a model in a test is a note: only a test that calls the real API fails', () => {
+  for (const file of ['tests/test_app.py', 'src/app.test.ts', 'conftest.py']) {
+    assert.deepEqual(scanRoles(file, 'resp = client.create(model="gpt-4")'), ['L1:gpt-4/test'], file);
+  }
+  // Assertions and test attributes inside a source file count as tests too.
+  assert.deepEqual(scanRoles('src/app.py', 'assert pick_model() == "gpt-4"'), ['L1:gpt-4/listed']);
+  assert.deepEqual(scanRoles('src/lib.rs', 'assert_eq!(pick(), "gpt-4");'), ['L1:gpt-4/test']);
+  assert.deepEqual(scanRoles('src/lib.rs', '#[case::old("gpt-4", true)]'), ['L1:gpt-4/test']);
+  const { findings } = scanText({ rel: 'tests/test_app.py', kinds: fileKinds('tests/test_app.py'), text: 'resp = client.create(model="gpt-4")', rules: models, asOf: AS_OF });
+  assert.equal(findings[0].severity, 'info');
+  assert.equal(findings[0].autofix, null);
+  assert.match(findings[0].title, /^"gpt-4" is used in a test \(shut down on /);
+});
+
+test('listed and test-only names are one problem per rule and barely move the score', () => {
+  const table = 'PRICES = {\n' + ['gpt-4', 'gpt-4-32k', 'gpt-4-turbo', 'gpt-3.5-turbo', 'gpt-4o', 'gpt-4o-mini', 'claude-3-opus-20240229', 'claude-2.1']
+    .map((id) => `    "${id}": 1.0,`).join('\n') + '\n}';
+  const { findings } = scanText({ rel: 'prices.py', kinds: fileKinds('prices.py'), text: table, rules: models, asOf: AS_OF });
+  assert.equal(findings.length, 8);
+  assert.ok(findings.every((f) => f.severity === 'info'));
+  const keys = new Set(findings.map(problemKey));
+  assert.ok(keys.size < findings.length, 'names from one rule share a problem');
+  assert.ok([...keys].every((k) => k.endsWith(':listed')));
+  assert.ok(score(findings).value >= 95, `score ${score(findings).value}`);
+  const legacy = findings.filter((f) => f.ruleId === 'openai-legacy-chat-models');
+  assert.match(groupTitle(legacy), /^4 OpenAI model names with a shutdown date are listed here: /);
+  assert.equal(groupTitle(legacy.slice(0, 1)), legacy[0].title);
+  // One real setting still counts in full.
+  const used = scanText({ rel: 'app.py', kinds: fileKinds('app.py'), text: 'client.create(model="gpt-4")', rules: models, asOf: AS_OF }).findings;
+  assert.equal(score(used).value, 88);
+});
 
 test('a cloud platform\'s copy of a model is a note, not an error, and is never rewritten', () => {
   const cases = [

@@ -121,14 +121,21 @@ function trimSnippet(s, col, max = 120) {
   return `${start > 0 ? '…' : ''}${t.slice(start, start + max).trim()}…`;
 }
 
-/** Finding fields for a model ID that is used as a model setting. */
-function describeModel(rule, matchText, asOf, use, rel) {
+// A line that checks a result rather than making a call: assert x == "gpt-4o", #[case("gpt-4o")].
+const TEST_LINE = /^\s*(?:assert\b|assert_\w+!?\s*\(|expect\s*\(|#\[(?:case|test|rstest|tokio::test)|@pytest\.mark\.)/;
+// Database migrations are a record of the past: nobody should edit a default in one.
+const MIGRATION_PATH = /(?:^|\/)(?:migrations|alembic\/versions)\//i;
+// "o1" and "o3" are two characters: outside a model setting they need more than quotes around them.
+const SHORT_ID_CONTEXT = /openai|llm|model|chat|complet|respons|agent/i;
+
+/** Finding fields for a model ID: a use, a name on a cloud platform, or a listed, example or test name. */
+function describeModel(rule, matchText, asOf, use, rel, line = '') {
   const bare = matchText.replace(/-v\d+(?::\d+)?$/, '');
   const id = rule.models.has(bare) ? bare : matchText;
   const info = rule.models.get(id);
   if (!info) return null;
   const left = daysBetween(asOf, info.shutdown);
-  const model = { id, to: info.to, shutdown: info.shutdown, via: use.reseller || null };
+  const model = { id, to: info.to, shutdown: info.shutdown, via: use.reseller || null, role: null, provider: rule.provider };
   const path = info.to ? `"${info.to}" (follows ${rule.provider}'s listed replacements)` : null;
 
   if (use.reseller) {
@@ -140,6 +147,31 @@ function describeModel(rule, matchText, asOf, use, rel) {
       message: `${use.reseller} keeps its own end dates for ${rule.provider} models, so this call can keep working after ${rule.provider}'s date, or stop before it.`,
       fix: `Look up the end date of "${id}" on ${use.reseller}.${path ? ` On ${rule.provider}'s own API the replacement is ${path}.` : ''}`,
       note: null, date: null, daysLeft: null, model, autofix: null,
+    };
+  }
+
+  // A name in a list, a table or a comparison, in an example or in a test is worth cleaning up but
+  // calls nothing by itself: a note, grouped per rule, never an error and never rewritten.
+  const role = use.role === 'listed' || use.role === 'example' ? use.role
+    : TEST_PATH.test(rel) || TEST_LINE.test(line) ? 'test' : null;
+  if (role) {
+    const gone = left <= 0;
+    const when = `${gone ? 'shut down' : 'shuts down'} on ${info.shutdown}`;
+    const fact = `${rule.provider} ${gone ? 'shut' : 'shuts'} ${id} down on ${info.shutdown}.`;
+    const text = {
+      listed: [`"${id}" is listed here (${when})`,
+        `The name sits in a list, a table or a comparison, not behind a model setting, so nothing on this line fails by itself. ${fact}`,
+        'Remove a name when you drop support for it. If the list feeds a model picker or a fallback chain, requests that pick a shut-down model fail.'],
+      example: [`"${id}" is in an example (${when})`,
+        `The name sits in a docstring, a help text or a message, so nothing on this line calls it. Whoever copies the example ${gone ? 'gets' : 'will get'} an error. ${fact}`,
+        'Update the example when you next touch it.'],
+      test: [`"${id}" is used in a test (${when})`,
+        `A test that sends this name to the real API ${gone ? 'fails' : 'will fail'}; a test that mocks the API keeps passing. ${fact}`,
+        'Update the name when you next touch the test.'],
+    }[role];
+    return {
+      severity: 'info', title: text[0], message: text[1], fix: text[2],
+      note: null, date: null, daysLeft: null, model: { ...model, role }, autofix: null,
     };
   }
 
@@ -285,6 +317,7 @@ export function scanText({ rel, kinds, text, rules, asOf = todayUTC(), deps = ne
         if (isJson && !rule.redact && inStoredText(x, atCol)) continue;
         let d;
         if (rule.kind === 'model') {
+          if (MIGRATION_PATH.test(rel)) break;
           lines ??= text.split('\n');
           const mode = !isCode ? 'data' : docLines && docLines[li] ? 'text' : 'code';
           const bare = m[0].replace(/-v\d+(?::\d+)?$/, '');
@@ -292,12 +325,16 @@ export function scanText({ rel, kinds, text, rules, asOf = todayUTC(), deps = ne
           const use = classifyModelUse({ lines, li, line: view.text, col: view.col, matchText: m[0], id, mode, backtick });
           if (!use) continue;
           // "o1" and "o3" are too short to trust on their own: need a model setting or an OpenAI file.
-          if (id.length <= 3 && !use.keyed && !(mentionsOpenAI ??= /openai/i.test(text))) continue;
+          if (id.length <= 3 && !use.keyed) {
+            if (!(mentionsOpenAI ??= /openai/i.test(text))) continue;
+            const around = `${view.text.slice(0, view.col)}${view.text.slice(view.col + m[0].length)}`;
+            if (!SHORT_ID_CONTEXT.test(around)) continue;
+          }
           if (!use.reseller) {
             if (!resellers.has(rule.provider)) resellers.set(rule.provider, fileReseller(rule.provider, text));
             use.reseller = resellers.get(rule.provider);
           }
-          d = describeModel(rule, m[0], asOf, use, rel);
+          d = describeModel(rule, m[0], asOf, use, rel, view.text);
         } else d = describe(rule, m[0], asOf);
         if (!d) continue;
         if (linesHit) {

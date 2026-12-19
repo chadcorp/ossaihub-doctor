@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.2.0 (2026-12-19)
+
+First release on npm. The tool was run on the source of 32 popular AI packages (LangChain, LiteLLM, CrewAI, aider, DSPy, Pydantic AI and others) the way a first-time user would run it, and the result was read line by line.
+
+**An error now means "this call fails"**
+
+- A model name in a list, a price or context table, a comparison, a type definition or a lookup (`PRICES = {"gpt-4": 0.03}`, `MODELS = [...]`, `if model == "gpt-4"`, `type Model = 'gpt-4' | 'gpt-4o'`) is a note, not an error: nothing on that line calls the model. Names from one provider table are grouped into a single note ("7 OpenAI model names with a shutdown date are listed here") and count once in the score.
+- A name that gets sent keeps its severity: a model setting, a call argument (`ChatOpenAI("gpt-4")`), a return value, a `fallbacks` list, a `models:` list in a config file.
+- A model setting shown in a docstring, in `help="..."` text or in an error message is a note as well. `--fix` no longer rewrites docstring examples.
+- A model used in a test (a test folder or file, an `assert` line, a Rust `#[case]`) is a note: only a test that calls the real API fails.
+- On the 32 packages, error-level findings went from 3,282 to 525 and the median health score from 22 to 81. What is left is mostly hard-coded defaults and example scripts that name a retired model.
+
+**Fewer false alarms**
+
+- Not reported any more: checks for a family of names (`"gpt-4" in name`, `name.startswith("gpt-4")`, `strings.HasPrefix(name, "gpt-4")`), lists of prefixes (`("gpt-", "o1", "o3")`), an example inside a message (`"e.g. ChatOpenAI('gpt-4o')"`), and fields that hold an example (`placeholder`, `examples=[...]`).
+- `"o1"` and `"o3"` outside a model setting need a word such as `model`, `llm` or `openai` on the same line, so an ID like `org_id = "o1"` is left alone.
+- Database migrations (`migrations/`, `alembic/versions/`) are not scanned for model names.
+- `replacement="..."` in a table of retired models is a listed name, not a setting.
+
+**Corrections**
+
+- `openai-fine-tuning-api-shutdown` now reads in the past tense: OpenAI shut the self-serve fine-tuning API down on 2026-12-15.
+
+**Reports**
+
+- JSON: each model finding carries `model.role` (`"listed"`, `"example"`, `"test"` or `null`) and `model.provider`.
+
 ## 0.1.1 (2026-12-15)
 
 **New name:** the tool is now called **OSSAIHub - Repo Doctor**. The npm package and command (`npx ossaihub-doctor`), the GitHub Action (`chadcorp/ossaihub-doctor@v0`), the pre-commit hook id and the `.ossaihub-doctor.json` config file keep their names, so nothing you've set up changes. The new name shows in the terminal header, `--help`, Markdown and SARIF reports, and the README badge.
