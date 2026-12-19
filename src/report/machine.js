@@ -1,5 +1,5 @@
 // JSON, SARIF 2.1.0 and Markdown reports.
-import { counts as countProblems, problemKey } from '../score.js';
+import { counts as countProblems, problemKey, groupTitle } from '../score.js';
 import { DOCTOR_URL, PRODUCT, SEVERITY_RANK } from '../util.js';
 
 function publicFinding(f) {
@@ -95,7 +95,7 @@ export function renderMarkdown(result, { version, checked, score }) {
     for (const g of sorted) {
       const f = g[0];
       const where = g.slice(0, 3).map((x) => `\`${x.location}\``).join('<br>') + (g.length > 3 ? `<br>+${g.length - 3} more` : '');
-      lines.push(`| ${MD_ICON[f.severity]} | [${esc(f.title)}](${f.url}) | ${where} | ${esc(f.fix)} |`);
+      lines.push(`| ${MD_ICON[f.severity]} | [${esc(groupTitle(g))}](${f.url}) | ${where} | ${esc(f.fix)} |`);
     }
   }
   lines.push('');

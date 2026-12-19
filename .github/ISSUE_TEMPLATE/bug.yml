@@ -21,6 +21,6 @@ body:
     id: version
     attributes:
       label: Version, Node.js version and operating system
-      placeholder: "0.1.1, Node 22, macOS"
+      placeholder: "0.2.0, Node 22, macOS"
     validations:
       required: true

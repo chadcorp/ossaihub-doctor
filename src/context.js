@@ -34,6 +34,16 @@ const PARENT_KEY = new RegExp(`(?:^|[^\\w])["']?[\\w.-]*${KEYWORD}[\\w.-]*["']?\
 // In code, a quoted ID behind one of these keys is a page, a path or a label, not a model setting.
 const NOT_A_MODEL_KEY = /(?:slug|path|href|url|uri|route|permalink|link|redirect|term|tag|keyword|topic|anchor|file|dir|folder|page|canonical|category|title|label|alt|heading|caption)\w*["'`]?\s*(?:=>|[:=])\s*$/i;
 const NOT_A_MODEL_PARENT = /(?:^|[^a-z])(?:slugs?|paths?|urls?|routes?|redirects?|alias(?:es)?|terms?|tags?|keywords?|topics?|pages?|glossary|sitemap|links?)(?:$|[^a-z])/i;
+// A key that holds an example for people to read, not a value the program sends.
+const EXAMPLE_KEY = /placeholder|examples?$|^examples?|sample|hint|tooltip|help_?text/i;
+const EXAMPLE_BEFORE = /(?:placeholder|examples?|samples?|hint|tooltip|help_?text)["'`]?\s*(?:=>|[:=])\s*[\[({]?\s*(?:["'`][^"'`\n]*["'`]\s*,\s*)*$/i;
+// A longer string that is text for people: help="… -m openai:gpt-4o …", "for example model=gpt-4o".
+const EXAMPLE_ARG = /\b(?:help|description|epilog|usage|placeholder|hint|tooltip|examples?|doc)\s*[=:]\s*\(?\s*[a-zA-Z]{0,2}(["'`])(?:(?!\1).)*$/i;
+const EXAMPLE_WORDS = /\b(?:e\.g\.|for example|for instance|such as|example:|usage:)/i;
+// replacement="gpt-4o" in a table of retired models records the past; it sets nothing.
+const HISTORY_KEY = /(?:replac\w*|successor\w*|supersed\w*|deprecat\w*|retire\w*)["'`]?\s*(?:=>|[:=])\s*$/i;
+// { id: "gpt-4o", name: "GPT-4o" } is an entry in a catalog of models.
+const CATALOG_KEY = /[{,]\s*["'`]?(?:id|name|key|value|label)["'`]?\s*:\s*$/i;
 const MODELISH = new RegExp(KEYWORD, 'i');
 const ONLY_STRINGS = /^\s*[[(]?\s*(?:["'`][^"'`]*["'`]\s*,?\s*)+[\])]?\s*,?\s*$/;
 
@@ -137,13 +147,86 @@ function checkPrefix(prefix) {
   return { ok: true, reseller };
 }
 
+// A string helper or a regex call around the ID tests for a family of names ("gpt-4" matches gpt-4o
+// too): name.startswith("gpt-4"), strings.HasPrefix(name, "gpt-4"), re.match("gpt-4", name).
+const FAMILY_CALL = /(?:^|[^\w])(?:startswith|endswith|startsWith|endsWith|starts_with|ends_with|includes|contains|Contains|indexOf|lastIndexOf|find|rfind|match|fullmatch|search|replace|replaceAll|removeprefix|removesuffix|strip_prefix|strip_suffix|trim_start_matches|trim_end_matches|hasPrefix|hasSuffix|HasPrefix|HasSuffix|has_prefix|has_suffix)\s*\(\s*(?:[\w.\[\]]+\s*,\s*)?\(?\s*(?:["'`][^"'`\n]*["'`]\s*,\s*)*$/;
+// "gpt-4" in name, "gpt-4" not in name
+const FAMILY_IN = /^\s+(?:not\s+)?in\s/;
+// x == "gpt-4", case "gpt-4", model in ("gpt-4", …
+const COMPARED_BEFORE = /(?:[=!]==?|\bcase|\bwhen|\bis(?:\s+not)?|\bin)\s*[\[({]?\s*(?:["'`][^"'`\n]*["'`]\s*,\s*)*$/;
+const COMPARED_AFTER = /^\s*[=!]==?/;
+// The strings that share a bracket with the ID on this line: [opener and the strings before, the strings after].
+const RUN_BEFORE = /([\[({])\s*((?:["'`][^"'`\n]*["'`]\s*,\s*)*)$/;
+const RUN_AFTER = /^\s*((?:,\s*["'`][^"'`\n]*["'`]\s*)*)/;
+const QUOTED = /["'`]([^"'`\n]*)["'`]/g;
+// A sibling like "gpt-" or "claude/" marks a list of prefixes, not of models.
+const PREFIX_LIKE = /[-/._:*]$/;
+
+/** The quote character of a longer string that holds position `pos` and closes after `end`, or ''. */
+function outerQuote(line, pos, end, backtick) {
+  let quote = '';
+  for (let i = 0; i < pos; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === '\\') i++;
+      else if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'" || (backtick && ch === '`')) quote = ch;
+  }
+  if (!quote || line[pos] === quote) return '';
+  return line.indexOf(quote, end) >= 0 ? quote : '';
+}
+
+/**
+ * In code, what a quoted ID that is not the value of a model setting is doing:
+ *   null     – not a model at all here: a family test, a list of prefixes, an example inside a message
+ *   'listed' – an entry in a list, a table or a comparison; nothing on the line calls it
+ *   'value'  – a value on its own: a call argument, a return value, a plain assignment
+ */
+function unkeyedRole({ lines, li, line, before, afterQ, quoteAt, end, backtick, escaped }) {
+  // \"gpt-4o\" is a JSON body written inside a string: that body is sent, so it counts.
+  if (!escaped && outerQuote(line, quoteAt, end, backtick)) return null;
+  if (FAMILY_IN.test(afterQ) || FAMILY_CALL.test(before)) return null;
+
+  const runB = RUN_BEFORE.exec(before);
+  const runA = RUN_AFTER.exec(afterQ)[1];
+  const siblings = [];
+  for (const part of [runB ? runB[2] : '', runA]) {
+    QUOTED.lastIndex = 0;
+    let m;
+    while ((m = QUOTED.exec(part))) siblings.push(m[1]);
+  }
+  if (siblings.some((s) => PREFIX_LIKE.test(s))) return null;
+
+  // A key in a table: "gpt-4": 0.03, 'gpt-4' => …   (not the middle of  cond ? "a" : "b")
+  if (/^\s*(?::(?![:=])|=>)/.test(afterQ) && !/\?\s*$/.test(before)) return 'listed';
+  if (COMPARED_BEFORE.test(before) || COMPARED_AFTER.test(afterQ) || CATALOG_KEY.test(before) || HISTORY_KEY.test(before)) return 'listed';
+  // A type: 'gpt-4' | 'gpt-4o'
+  if (/^\s*\|(?!\|)/.test(afterQ) || /(?<!\|)\|\s*$/.test(before)) return 'listed';
+  // A lookup: PRICES["gpt-4"]
+  if (/[\w\])]\[\s*$/.test(before) && /^\s*\]/.test(afterQ)) return 'listed';
+  if (runB) {
+    const openAt = runB.index;
+    const call = runB[1] === '(' && /[\w\])]$/.test(before.slice(0, openAt));
+    const first = siblings.length > 0 || /^\s*,/.test(afterQ);
+    if (!call && first) return 'listed';
+  }
+  if (ONLY_STRINGS.test(line)) {
+    // A string alone on its line is an item of a list that opened above, unless a call opened there.
+    return /[\w\])]\(\s*$/.test(parentLine(lines, li)) ? 'value' : 'listed';
+  }
+  return 'value';
+}
+
 /**
  * Classify one model-ID match. mode is "code", "text" (inside a Python docstring or other
  * triple-quoted string) or "data" (config, data, Docker and shell files).
- * Returns null for a mention, or { keyed, fixable, reseller } for a use:
+ * Returns null for a mention, or { keyed, fixable, reseller, role } for a use:
  *   keyed    – the ID is the value of a model setting on this line
  *   fixable  – swapping the ID in place is a like-for-like edit
  *   reseller – name of a cloud platform that serves this model on its own schedule, or null
+ *   role     – 'setting' (keyed), 'value' (a call argument, a return value, an item of a config list),
+ *              'listed' (an entry in a list, a table or a comparison in code) or 'example' (a setting
+ *              written inside a docstring, a help text or a message)
  */
 export function classifyModelUse({ lines, li, col, matchText, id, mode, backtick = false, line: lineText = null }) {
   const isQuote = (ch) => ch === '"' || ch === "'" || (backtick && ch === '`');
@@ -157,7 +240,7 @@ export function classifyModelUse({ lines, li, col, matchText, id, mode, backtick
     if (line[end] !== '}') return null;
     if (!MODELISH.test(shellDefault[1]) && !LINE_KEY.test(line)) return null;
     const azure = /deployment|azure/i.test(shellDefault[1]);
-    return { keyed: true, fixable: !azure && matchText === id, reseller: azure ? 'Azure OpenAI' : null };
+    return { keyed: true, fixable: !azure && matchText === id, reseller: azure ? 'Azure OpenAI' : null, role: 'setting' };
   }
 
   // Prefix in front of the ID.
@@ -193,6 +276,9 @@ export function classifyModelUse({ lines, li, col, matchText, id, mode, backtick
   if (!reseller && sfx.startsWith('@')) reseller = 'Google Cloud Vertex AI';
   if (!reseller && matchText !== id) reseller = 'Amazon Bedrock';
 
+  // "gpt-4" in name  is a test for a family of names, whatever stands in front of it.
+  if (mode === 'code' && closed && FAMILY_IN.test(after.slice(escaped ? 2 : 1))) return null;
+
   const scalar = SCALAR_KEY.exec(before) || FLAG_KEY.exec(before) || GETTER_KEY.exec(before)
     || DEFAULT_KEY.exec(before) || DOCKER_ENV_KEY.exec(before);
   const listed = scalar ? null : LIST_KEY.exec(before);
@@ -201,6 +287,9 @@ export function classifyModelUse({ lines, li, col, matchText, id, mode, backtick
   if (!reseller && /bedrock/i.test(key)) reseller = 'Amazon Bedrock';
   if (!reseller && /vertex/i.test(key)) reseller = 'Google Cloud Vertex AI';
 
+  // "default_model_placeholder": "gpt-4o", examples=["gpt-4o"]: text shown to people, not sent anywhere.
+  if (EXAMPLE_KEY.test(key) || (!key && EXAMPLE_BEFORE.test(before))) return null;
+
   // LiteLLM proxy config: "model_name" is the public name clients ask for, not the model that runs.
   if (/^model_name$/i.test(key) && /^\s*litellm_params\s*:/.test(lines[li + 1] || '')) return null;
 
@@ -208,26 +297,41 @@ export function classifyModelUse({ lines, li, col, matchText, id, mode, backtick
   const union = /^\s*\|(?!\|)/.test(after.slice(closed ? (escaped ? 2 : 1) : 0));
   const fixable = Boolean(scalar) && !reseller && !sfx && !union && matchText === id && !/alias/i.test(key)
     && (!prefix || FIRST_PARTY_PREFIX.test(prefix));
-  const use = (keyed) => ({ keyed, fixable: keyed && fixable, reseller });
+  const use = (keyed, role = keyed ? 'setting' : 'value') => ({ keyed, fixable: keyed && fixable, reseller, role });
 
-  if (mode === 'text') return scalar ? use(true) : null; // prose: only "model=…" examples count
+  if (mode === 'text') return scalar ? use(true, 'example') : null; // prose: only "model=…" examples count
   if (mode === 'code') {
-    if (scalar) return use(true);
-    if (listed) return use(false);
+    if (scalar) {
+      // type Model = 'gpt-4o' | 'gpt-4o-mini' declares which names are allowed; it sets nothing.
+      if (union) return use(false, 'listed');
+      // 'Pass another model: Memory(llm="gpt-4o")' and help="… -m gpt-4o …" are examples for people.
+      // '{"model": "gpt-4o"}' is a request body, and "--model gpt-4o" a command line: those run.
+      if (!escaped && outerQuote(line, open ? b : p, afterAt, backtick)
+        && (open ? /(?<![:=!<>])=\s*$/.test(before) : EXAMPLE_ARG.test(before) || EXAMPLE_WORDS.test(before))) return use(true, 'example');
+      return use(true);
+    }
+    // models = ["a", "…"] is a list to choose from; fallbacks = ["a", "…"] is a list that gets called.
+    if (listed) return use(false, /fallback/i.test(key) ? 'value' : 'listed');
     if (!open) return null; // bare text in code: a comment or a sentence
     if (NOT_A_MODEL_KEY.test(before)) return null;
     if (ONLY_STRINGS.test(line)) {
       const parent = parentLine(lines, li);
       if (NOT_A_MODEL_PARENT.test(parent) && !MODELISH.test(parent)) return null;
     }
-    return use(false);
+    const afterQ = after.slice(closed ? (escaped ? 2 : 1) : 0);
+    const role = unkeyedRole({ lines, li, line, before, afterQ, quoteAt: b, end: afterAt, backtick, escaped });
+    return role ? use(false, role) : null;
   }
 
   // Config, data, Docker and shell files: the ID must sit behind a model setting.
   if (escaped) return null; // code quoted inside a JSON string is content, not config
   if (scalar) return use(true);
   if (listed) return use(false);
-  if (prefix && (open || /(?:^|[\s:=\[,-])$/.test(before))) return use(false); // "openai/gpt-4o" names itself
+  // "openai/gpt-4o": { … } is a key in a table of models (prices, context sizes), not a setting.
+  const tableKey = (open && closed && /^\s*:/.test(after.slice(1)))
+    // - name: openai/gpt-4o  starts an entry in a catalog of models.
+    || /^\s*-\s+["']?(?:name|id)["']?\s*:\s*["']?$/i.test(line.slice(0, p));
+  if (prefix && (open || /(?:^|[\s:=\[,-])$/.test(before))) return use(false, tableKey ? 'listed' : 'value'); // "openai/gpt-4o" names itself
   if (LINE_KEY.test(line) && (open || /[\s:=\[,({-]$/.test(before))) return use(false);
   const simple = /^\s*(?:-\s+)?(?:["']?[\w.-]+["']?\s*[:=]\s*)?$/.test(before) && /^["'`]?\s*,?\s*(?:#.*)?$/.test(after);
   if (simple && PARENT_KEY.test(parentLine(lines, li))) return use(false);

@@ -8,7 +8,32 @@ export const INFO_CAP = 5;
 
 export function problemKey(f) {
   if (!f.model) return f.ruleId;
+  // Names that are only listed, in examples or in tests are one problem per rule however many there are.
+  if (f.model.role) return `${f.ruleId}:${f.model.role}`;
   return f.model.via ? `${f.ruleId}:${f.model.id}:${f.model.via}` : `${f.ruleId}:${f.model.id}`;
+}
+
+/**
+ * Title for a group of findings that share a problem key. A group of listed or test-only names
+ * can hold several models: say how many and name the first few.
+ */
+export function groupTitle(items) {
+  const f = items[0];
+  const role = f.model && f.model.role;
+  if (!role) return f.title;
+  const ids = [...new Set(items.map((x) => x.model.id))];
+  if (ids.length === 1) return f.title;
+  const names = `${ids.slice(0, 3).join(', ')}${ids.length > 3 ? ` and ${ids.length - 3} more` : ''}`;
+  const where = { listed: 'are listed here', example: 'appear in examples', test: 'are used in tests' }[role];
+  return `${ids.length} ${f.model.provider} model names with a shutdown date ${where}: ${names}`;
+}
+
+/** For such a group: each model with its date, soonest first, e.g. "gpt-4 (shut down 2026-10-23)". */
+export function groupModels(items, asOf) {
+  const seen = new Map();
+  for (const x of items) if (x.model && !seen.has(x.model.id)) seen.set(x.model.id, x.model.shutdown);
+  return [...seen].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]))
+    .map(([id, day]) => `${id} (${day <= asOf ? 'shut down' : 'shuts down'} ${day})`);
 }
 
 export function score(findings) {

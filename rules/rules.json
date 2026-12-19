@@ -505,7 +505,7 @@
   },
   {
    "id": "openai-fine-tuning-api-shutdown",
-   "title": "OpenAI's self-serve fine-tuning API shuts down on 2026-12-15",
+   "title": "OpenAI's self-serve fine-tuning API was shut down on 2026-12-15",
    "category": "api",
    "date": "2026-12-15",
    "files": [
@@ -514,8 +514,8 @@
    ],
    "requires": "openai",
    "pattern": "\\bfine_tuning\\.(?:jobs|checkpoints|alpha)\\b|\\bfineTuning\\.(?:jobs|checkpoints|alpha)\\b",
-   "message": "OpenAI stops accepting self-serve fine-tuning jobs and shuts down the /v1/fine_tuning endpoints: you can no longer create jobs, look up past jobs, or list their events and checkpoints. Existing fine-tuned models keep answering until their base model shuts down.",
-   "fix": "Plan to train open-weight models yourself (TRL, Unsloth, Axolotl) or use another provider's tuning service. Note your ft: model's base shutdown date.",
+   "message": "OpenAI stopped accepting self-serve fine-tuning jobs and shut down the /v1/fine_tuning endpoints: you can no longer create jobs, look up past jobs, or list their events and checkpoints. Existing fine-tuned models keep answering until their base model shuts down.",
+   "fix": "Train open-weight models yourself (TRL, Unsloth, Axolotl) or use another provider's tuning service. Note your ft: model's base shutdown date.",
    "learn": [
     "/code/openai-fine-tune-pipeline/",
     "/code/huggingface-trl-sft/",
@@ -523,7 +523,7 @@
     "/glossary/fine-tuning/"
    ],
    "source": "https://developers.openai.com/api/docs/deprecations",
-   "checked": "2026-12-15",
+   "checked": "2026-12-18",
    "examples": {
     "bad": [
      "import openai\njob = client.fine_tuning.jobs.create(training_file=f.id, model=\"gpt-4.1-mini\")"

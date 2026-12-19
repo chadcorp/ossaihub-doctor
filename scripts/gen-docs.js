@@ -58,7 +58,8 @@ function replaceBlock(text, name, content) {
   return text.replace(re, `$1\n${content}\n$2`);
 }
 
-let readme = readFileSync(readmePath, 'utf8');
+// A Windows checkout may hold CRLF line endings: compare and write with LF.
+let readme = readFileSync(readmePath, 'utf8').replace(/\r\n/g, '\n');
 let next = replaceBlock(readme, 'counts', counts);
 next = replaceBlock(next, 'calendar', calendar);
 next = replaceBlock(next, 'rules', ruleTable.trim());

@@ -4,9 +4,9 @@
 <circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
 <text x="379" y="25" fill="#8b949e" text-anchor="middle" font-size="13">npx ossaihub-doctor</text>
 <text x="38.8" y="78" fill="#a4ffff" font-weight="700" xml:space="preserve">OSSAIHub - Repo Doctor</text>
-<text x="232.0" y="78" fill="#7f8c98" xml:space="preserve">0.1.1</text>
+<text x="232.0" y="78" fill="#7f8c98" xml:space="preserve">0.2.0</text>
 <text x="290.8" y="78" fill="#e6e6e6" font-weight="700" xml:space="preserve">AI project checkup</text>
-<text x="22.0" y="97" fill="#7f8c98" xml:space="preserve">  91 rules, checked 2026-12-14  ·  as of 2026-12-14  ·  9 files in 34 ms</text>
+<text x="22.0" y="97" fill="#7f8c98" xml:space="preserve">  91 rules, checked 2026-12-14  ·  as of 2026-12-19  ·  9 files in 95 ms</text>
 <rect x="38.8" y="121" width="84.0" height="18" fill="#d64545" rx="2"/>
 <text x="38.8" y="135" fill="#ffffff" font-weight="700" xml:space="preserve"> CRITICAL </text>
 <text x="139.6" y="135" fill="#e6e6e6" font-weight="700" xml:space="preserve">A compromised LiteLLM release is pinned</text>
@@ -40,7 +40,7 @@
 <text x="55.6" y="515" fill="#57c7ff" xml:space="preserve">docs</text>
 <text x="106.0" y="515" fill="#e6e6e6" text-decoration="underline" xml:space="preserve">https://ossaihub.com/doctor/openai-legacy-chat-models/</text>
 <text x="38.8" y="553" fill="#f3f99d" font-weight="700" xml:space="preserve">▲ WARN</text>
-<text x="106.0" y="553" fill="#e6e6e6" font-weight="700" xml:space="preserve">"gpt-4o-mini" shuts down on 2027-01-14 (in 31 days)</text>
+<text x="106.0" y="553" fill="#e6e6e6" font-weight="700" xml:space="preserve">"gpt-4o-mini" shuts down on 2027-01-14 (in 26 days)</text>
 <text x="55.6" y="572" fill="#9aedfe" xml:space="preserve">app/chat.py:11</text>
 <text x="190.0" y="572" fill="#7f8c98" xml:space="preserve">model="gpt-4o-mini",</text>
 <text x="55.6" y="591" fill="#5af78e" xml:space="preserve">fix</text>
@@ -87,7 +87,7 @@
 <text x="22.0" y="1085" fill="#e6e6e6" xml:space="preserve">  ⏳ </text>
 <text x="64.0" y="1085" fill="#e6e6e6" font-weight="700" xml:space="preserve">Next deadline:</text>
 <text x="181.6" y="1085" fill="#e6e6e6" xml:space="preserve"> gpt-4o-mini shuts down on 2027-01-14 </text>
-<text x="500.8" y="1085" fill="#f3f99d" xml:space="preserve">(in 31 days)</text>
+<text x="500.8" y="1085" fill="#f3f99d" xml:space="preserve">(in 26 days)</text>
 <text x="22.0" y="1104" fill="#e6e6e6" xml:space="preserve">  🔧 </text>
 <text x="64.0" y="1104" fill="#e6e6e6" font-weight="700" xml:space="preserve">3 safe fixes</text>
 <text x="164.8" y="1104" fill="#e6e6e6" xml:space="preserve"> ready:  </text>

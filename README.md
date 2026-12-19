@@ -16,9 +16,9 @@ npx ossaihub-doctor
 
 </div>
 
-![Repo Doctor output on a demo AI app: a compromised LiteLLM pin, a shut-down gpt-3.5-turbo call, gpt-4o-mini shutting down in 31 days, and test mocks that silently hit the real API](docs/demo.svg)
+![Repo Doctor output on a demo AI app: a compromised LiteLLM pin, a shut-down gpt-3.5-turbo call, gpt-4o-mini shutting down on 2027-01-14, and test mocks that silently hit the real API](docs/demo.svg)
 
-<sub>Real output on [`examples/rotting-ai-app`](examples/rotting-ai-app), trimmed to fit. [Full output](docs/demo-full.svg).</sub>
+<sub>Real output on [`examples/rotting-ai-app`](examples/rotting-ai-app) as of 2026-12-19, trimmed to fit. [Full output](docs/demo-full.svg).</sub>
 
 ## Why you need this
 
@@ -77,17 +77,18 @@ Already-retired models (Claude 1/2/3.x, GPT-3.5, GPT-4, o1, Gemini 1.x and 2.0, 
 
 Where a provider's listed replacement has itself been retired or has an end date, the table follows the provider's list to the next model.
 
-### A model name is reported only where it is used
+### Used, listed or only mentioned
 
-A project is full of model names that are not model settings: a link to `/glossary/gpt-4o/`, a page slug, a file called `gpt-4o.json`, a sentence in a docstring. None of those break when the model is switched off, so none of them are reported.
+A project is full of model names that are not model settings. The doctor sorts each one into four kinds, so an error always means "this call fails":
 
-| Reported | Not reported |
-| --- | --- |
-| `model="gpt-4o"`, `"model": "gpt-4o"`, `model: gpt-4o` | `"https://example.com/glossary/gpt-4o/"` |
-| `--model gpt-4o`, `OPENAI_MODEL=gpt-4o`, `${MODEL:-gpt-4o}` | `{"slug": "gpt-4o"}`, `"/models/gpt-4o"` |
-| `"openai/gpt-4o"`, `init_chat_model("openai:gpt-4o")` | `"gpt-4o.json"`, `"my-gpt-4o-wrapper"` |
-| `MODELS = ["gpt-4o", "gpt-4o-mini"]`, `PRICES = {"gpt-4o": 2.5}` | `print("We use gpt-4o for this")` |
-| a `models:` list in YAML, TOML or JSON | comments, docstrings, Markdown |
+| | Examples | Reported as |
+| --- | --- | --- |
+| **Used**: the name is sent to the API | `model="gpt-4o"`, `"model": "gpt-4o"`, `model: gpt-4o`, `--model gpt-4o`, `OPENAI_MODEL=gpt-4o`, `ChatOpenAI("gpt-4o")`, `init_chat_model("openai:gpt-4o")`, `fallbacks = [...]`, a `models:` list in a config file | **error** once the model is shut down, **warning** in its last 90 days |
+| **Listed**: the name sits in a table or a check | `PRICES = {"gpt-4o": 2.5}`, `MODELS = ["gpt-4o", "gpt-4o-mini"]`, `if model == "gpt-4o"`, `type Model = 'gpt-4o' \| 'gpt-4o-mini'`, a row in a catalog of models | one **note** per provider, however many names the tables hold |
+| **Shown as an example**: a setting written for people to read | `model="gpt-4o"` in a docstring, in `help="..."` text or in an error message | one **note** per provider |
+| **Mentioned**: nothing reads it as a model | a link to `/glossary/gpt-4o/`, `{"slug": "gpt-4o"}`, `"gpt-4o.json"`, `print("We use gpt-4o")`, `name.startswith("gpt-4")`, `"gpt-4" in name`, comments, Markdown | not reported |
+
+A model used in a test (a `tests/` folder, a `test_*.py` or `*.test.ts` file, an `assert` line) is a note too: a test that calls the real API fails, a test that mocks it keeps passing. Database migrations are skipped.
 
 **Cloud platforms keep their own dates.** A model reached through Amazon Bedrock (`anthropic.claude-...-v1:0`), Google Cloud Vertex AI (`claude-...@20241022`), Azure OpenAI (a deployment) or GitHub Models can outlive the provider's own API, or end sooner. Those are reported as a **note** that tells you to look up the platform's date. They don't fail the run and are never auto-fixed.
 
@@ -112,7 +113,7 @@ A project is full of model names that are not model settings: a link to `/glossa
 **Provider APIs** (12)
 
 - [`openai-assistants-api-shutdown`](https://ossaihub.com/doctor/openai-assistants-api-shutdown/) OpenAI Assistants API was shut down on 2026-08-26
-- [`openai-fine-tuning-api-shutdown`](https://ossaihub.com/doctor/openai-fine-tuning-api-shutdown/) OpenAI's self-serve fine-tuning API shuts down on 2026-12-15
+- [`openai-fine-tuning-api-shutdown`](https://ossaihub.com/doctor/openai-fine-tuning-api-shutdown/) OpenAI's self-serve fine-tuning API was shut down on 2026-12-15
 - [`openai-saved-prompts-shutdown`](https://ossaihub.com/doctor/openai-saved-prompts-shutdown/) OpenAI reusable prompt objects were shut down on 2026-11-30
 - [`openai-evals-api-shutdown`](https://ossaihub.com/doctor/openai-evals-api-shutdown/) OpenAI Evals API was shut down on 2026-11-30
 - [`openai-realtime-beta-header`](https://ossaihub.com/doctor/openai-realtime-beta-header/) The OpenAI-Beta: realtime=v1 interface was shut down
@@ -193,6 +194,7 @@ npx ossaihub-doctor --fix --unsafe    # also fixes that change working code
 A model ID is only rewritten where it is the value of a model setting: `model="..."`, `--model ...`, `OPENAI_MODEL=...`, `model: ...`. The fixer leaves these alone, and you get the fix steps and a link instead:
 
 - lists, price tables, comparisons and type definitions (`MODELS = [...]`, `PRICES = {...}`, `if model == "..."`)
+- examples in docstrings, help text and messages
 - tests, fixtures and mocks, where another line may still expect the old name
 - models served through Amazon Bedrock, Vertex AI or Azure OpenAI, and IDs with a gateway prefix such as `openrouter/`
 - notebooks, symlinks, and anything that needs a human decision (moving off the Assistants API, picking a new Mistral model)
@@ -205,11 +207,11 @@ Deadlines are computed from today. Pass `--as-of` to see the future:
 npx ossaihub-doctor --as-of 2027-01-15   # the day after GPT-4o shuts down
 ```
 
-Shutdowns already past are **errors**, those within 90 days are **warnings**, later ones are **notes**.
+For a model your code uses, a shutdown already past is an **error**, one within 90 days is a **warning**, a later one is a **note**. A name that is only listed, shown in an example or used in tests stays a note.
 
 ## Health score and badge
 
-Each distinct problem lowers the score: a critical one by 35%, an error by 12%, a warning by 5%, a note by 1% (notes count at most five times). The same problem in 40 files counts once. 90+ is healthy.
+Each distinct problem lowers the score: a critical one by 35%, an error by 12%, a warning by 5%, a note by 1% (notes count at most five times). The same problem in 40 files counts once, and a price table that lists thirty retired models is one note, not thirty errors. 90+ is healthy.
 
 ```bash
 npx ossaihub-doctor --badge
@@ -264,7 +266,7 @@ npx --yes ossaihub-doctor@0 --markdown --output doctor.md   # for PR comments
 ```yaml
 repos:
   - repo: https://github.com/chadcorp/ossaihub-doctor
-    rev: v0.1.1
+    rev: v0.2.0
     hooks:
       - id: ossaihub-doctor
 ```
@@ -291,7 +293,7 @@ Or add `.ossaihub-doctor.json` to the repo root:
 }
 ```
 
-Comments and docstrings are skipped (a key left in a comment is still reported). Markdown files, lock files, recorded HTTP traffic (`cassettes/`) and snapshot folders (`__snapshots__/`) are not scanned, and symlinks are never followed.
+Comments and docstrings are skipped (a key left in a comment is still reported, and a `model="..."` example in a docstring is a note). Markdown files, lock files, recorded HTTP traffic (`cassettes/`) and snapshot folders (`__snapshots__/`) are not scanned, and symlinks are never followed.
 
 ## All options
 
@@ -320,7 +322,7 @@ Repo Doctor makes **no network calls** and sends **no telemetry**. It reads file
 
 ## How rules work
 
-Rules are data, not code: [`rules/models.json`](rules/models.json) (model shutdown tables) and [`rules/rules.json`](rules/rules.json) (everything else). Each rule has a pattern, a fix, a source URL, a checked date, and `bad`/`good` examples. The test suite fails if a rule misses its own bad example or fires on a good one, and checks that every model ID resolves to exactly itself (`gpt-4o-mini` is never read as `gpt-4o`). Before each release the rules are also run against the source of 40 popular AI packages to look for false alarms.
+Rules are data, not code: [`rules/models.json`](rules/models.json) (model shutdown tables) and [`rules/rules.json`](rules/rules.json) (everything else). Each rule has a pattern, a fix, a source URL, a checked date, and `bad`/`good` examples. The test suite fails if a rule misses its own bad example or fires on a good one, and checks that every model ID resolves to exactly itself (`gpt-4o-mini` is never read as `gpt-4o`). Before each release the rules are also run against the source of dozens of popular AI packages (LangChain, LiteLLM, CrewAI, aider, DSPy and others) to look for false alarms.
 
 Rules are re-checked against vendor deprecation pages every month. Spotted a shutdown or a breaking change we don't cover, or a false alarm? [Open an issue](https://github.com/chadcorp/ossaihub-doctor/issues/new/choose) with the source link or the snippet, or see [CONTRIBUTING.md](CONTRIBUTING.md) to add the rule yourself. To report a security problem in the tool itself, see [SECURITY.md](SECURITY.md).
 

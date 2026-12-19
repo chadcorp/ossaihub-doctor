@@ -1,9 +1,10 @@
 // Human-friendly terminal report.
-import { problemKey, counts as countProblems } from '../score.js';
+import { problemKey, groupTitle, groupModels, counts as countProblems } from '../score.js';
 import { countFixable } from '../fix.js';
 import { plural, DOCTOR_URL, PRODUCT, SEVERITY_RANK } from '../util.js';
 
 const MAX_LOCATIONS = 4;
+const MAX_MODELS = 6;
 
 function label(sev, c) {
   switch (sev) {
@@ -57,13 +58,25 @@ export function renderTerminal(result, ctx) {
   if (!quiet) {
     for (const g of groupFindings(findings)) {
       const f = g.first;
-      say(`  ${label(f.severity, c)}  ${c.bold(f.title)}`);
-      for (const item of g.items.slice(0, MAX_LOCATIONS)) {
+      say(`  ${label(f.severity, c)}  ${c.bold(wrap(groupTitle(g.items), width - 10, '          '))}`);
+      const grouped = f.model && f.model.role;
+      if (grouped) {
+        const models = groupModels(g.items, result.asOf);
+        if (models.length > 1) {
+          const shown = models.slice(0, MAX_MODELS).join(' · ') + (models.length > MAX_MODELS ? ` · +${models.length - MAX_MODELS} more` : '');
+          say(`    ${c.gray(wrap(shown, width - 4, '    '))}`);
+        }
+      }
+      // Several names on one line (a list, a row of a table) are one place to look.
+      const places = grouped ? g.items.filter((x, i, all) => all.findIndex((y) => y.location === x.location) === i) : g.items;
+      for (const item of places.slice(0, MAX_LOCATIONS)) {
         say(`    ${c.cyan(item.location)}  ${c.gray(item.snippet)}`);
       }
-      if (g.items.length > MAX_LOCATIONS) say(c.gray(`    … and ${g.items.length - MAX_LOCATIONS} more`));
+      if (places.length > MAX_LOCATIONS) say(c.gray(`    … and ${places.length - MAX_LOCATIONS} more`));
       if (f.kind !== 'model') say(`    ${wrap(f.message, width - 4, '    ')}`);
-      say(`    ${c.green('fix')}   ${wrap(f.fix, width - 10, '          ')}`);
+      let fix = f.fix;
+      if (grouped && f.model.to && new Set(g.items.map((x) => x.model.id)).size === 1) fix += ` ${f.model.provider}'s replacement is "${f.model.to}".`;
+      say(`    ${c.green('fix')}   ${wrap(fix, width - 10, '          ')}`);
       if (f.autofix) {
         say(f.autofix.safe
           ? `          ${c.green('⚡ auto-fixable:')} ${c.cyan(`${cmd} --fix`)}`
@@ -102,7 +115,7 @@ export function renderTerminal(result, ctx) {
   if (fx.safe || fx.unsafe) {
     const more = fx.unsafe ? c.gray(`  (+${fx.unsafe} more with --unsafe)`) : '';
     if (fx.safe) say(`  🔧 ${c.bold(plural(fx.safe, 'safe fix', 'safe fixes'))} ready:  ${c.cyan(`${cmd} --fix`)}${more}`);
-    else say(`  🔧 ${c.bold(plural(fx.unsafe, 'fix', 'fixes'))} that need a quick review:  ${c.cyan(`${cmd} --fix --unsafe`)}`);
+    else say(`  🔧 ${c.bold(plural(fx.unsafe, 'fix', 'fixes'))} that ${fx.unsafe === 1 ? 'needs' : 'need'} a quick review:  ${c.cyan(`${cmd} --fix --unsafe`)}`);
   }
   const phoning = new Set(findings.filter((f) => f.optOut).map((f) => f.ruleId)).size;
   if (phoning) say(`  🔕 ${c.bold(plural(phoning, 'library', 'libraries'))} here send telemetry:  ${c.cyan(`${cmd} --telemetry-env`)}`);
