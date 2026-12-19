@@ -69,6 +69,35 @@ test('--markdown renders a table', async () => {
   assert.ok(out.includes('| Severity | Problem | Where | Fix |'));
 });
 
+test('listed names are one row and one SARIF result per rule, and counts read naturally', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'doctor-group-'));
+  try {
+    writeFileSync(join(dir, 'prices.py'), [
+      'PRICES = {"gpt-4": 0.03, "gpt-3.5-turbo": 0.002}',
+      'LIMITS = {"gpt-4": 8192}',
+      'client.chat.completions.create(model="gpt-4-turbo")',
+      '',
+    ].join('\n'));
+    const term = (await run(['--as-of', '2026-12-14', '--no-color', '.'], dir)).out;
+    assert.ok(term.includes('1 file in '), 'one file is "1 file"');
+    assert.ok(term.includes('1 error · 1 note'), term);
+
+    const md = (await run(['--as-of', '2026-12-14', '--markdown', '.'], dir)).out;
+    assert.ok(md.includes('1 error · 1 note. Rules checked'), md);
+    const row = md.split('\n').find((l) => l.includes('are listed here'));
+    assert.equal(row.match(/prices\.py:1`/g).length, 1, 'two names on one line are one place');
+    assert.ok(row.includes('`prices.py:2`'));
+
+    const sarif = JSON.parse((await run(['--as-of', '2026-12-14', '--sarif', '.'], dir)).out).runs[0];
+    assert.equal(sarif.results.length, 2, 'one error and one grouped note');
+    const note = sarif.results.find((r) => r.level === 'note');
+    assert.match(note.message.text, /^2 OpenAI model names with a shutdown date are listed here: gpt-4, gpt-3.5-turbo\. 2 places/);
+    assert.equal(note.locations[0].physicalLocation.region.startLine, 1);
+    assert.deepEqual(note.relatedLocations.map((l) => l.physicalLocation.region.startLine), [2]);
+    assert.equal(sarif.results.find((r) => r.level === 'error').relatedLocations, undefined);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('--as-of moves deadlines: gpt-4o becomes an error after 2027-01-14', async () => {
   const { out } = await run(['--as-of', '2027-02-01', '--json', DEMO], here);
   const f = JSON.parse(out).findings.find((x) => x.model && x.model.id === 'gpt-4o-mini');

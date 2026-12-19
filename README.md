@@ -42,7 +42,7 @@ npx ossaihub-doctor --as-of 2027-02-01   # what breaks by February?
 
 Needs Node.js 18.17 or newer. To run the newest code straight from this repo, use `npx github:chadcorp/ossaihub-doctor`.
 
-It scans Python, notebooks, JavaScript/TypeScript, Go, Rust, Java and more, plus `requirements.txt`, `pyproject.toml`, lock files, `package.json`, Dockerfiles, Compose files, `.env` examples and MCP configs. It respects `.gitignore`.
+It scans Python, notebooks, JavaScript/TypeScript, Go, Rust, Java and more, plus `requirements.txt`, `pyproject.toml`, Python lock files (`uv.lock`, `poetry.lock`), `package.json`, Dockerfiles, Compose files, `.env` examples and MCP configs. It respects `.gitignore`.
 
 ## What it checks
 
@@ -293,7 +293,7 @@ Or add `.ossaihub-doctor.json` to the repo root:
 }
 ```
 
-Comments and docstrings are skipped (a key left in a comment is still reported, and a `model="..."` example in a docstring is a note). Markdown files, lock files, recorded HTTP traffic (`cassettes/`) and snapshot folders (`__snapshots__/`) are not scanned, and symlinks are never followed.
+Comments and docstrings are skipped (a key left in a comment is still reported, and a `model="..."` example in a docstring is a note). Markdown files, JavaScript and other non-Python lock files (`package-lock.json`, `yarn.lock`, `Cargo.lock` and the like), recorded HTTP traffic (`cassettes/`) and snapshot folders (`__snapshots__/`) are not scanned, and symlinks are never followed.
 
 ## All options
 

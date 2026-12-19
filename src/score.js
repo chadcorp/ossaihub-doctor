@@ -85,3 +85,16 @@ export function badgeMarkdown(v) {
   const msg = encodeURIComponent(`${v}/100`);
   return `[![OSSAIHub - Repo Doctor: ${v}/100](https://img.shields.io/badge/${label}-${msg}-${badgeColor(v)})](https://ossaihub.com/doctor/)`;
 }
+
+/** The places to show for one problem: several names on one line (a list, a row of a table) are one place. */
+export function groupPlaces(items) {
+  const grouped = items[0].model && items[0].model.role;
+  return grouped ? items.filter((x, i, all) => all.findIndex((y) => y.location === x.location) === i) : items;
+}
+
+/** The fix text for one problem: a grouped note about a single model also names its replacement. */
+export function groupFix(items) {
+  const f = items[0];
+  const single = f.model && f.model.role && f.model.to && new Set(items.map((x) => x.model.id)).size === 1;
+  return single ? `${f.fix} ${f.model.provider}'s replacement is "${f.model.to}".` : f.fix;
+}
