@@ -26,6 +26,7 @@ First release on npm. The tool was run on the source of 32 popular AI packages (
 **Reports**
 
 - JSON: each model finding carries `model.role` (`"listed"`, `"example"`, `"test"` or `null`) and `model.provider`.
+- SARIF and Markdown group the same way as the terminal: listed, example and test names are one result per rule, with the other places as related locations, so a price table is one alert in GitHub code scanning.
 
 ## 0.1.1 (2026-12-15)
 

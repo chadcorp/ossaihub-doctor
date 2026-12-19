@@ -1,5 +1,5 @@
 // Human-friendly terminal report.
-import { problemKey, groupTitle, groupModels, counts as countProblems } from '../score.js';
+import { problemKey, groupTitle, groupModels, groupPlaces, groupFix, counts as countProblems } from '../score.js';
 import { countFixable } from '../fix.js';
 import { plural, DOCTOR_URL, PRODUCT, SEVERITY_RANK } from '../util.js';
 
@@ -52,7 +52,7 @@ export function renderTerminal(result, ctx) {
 
   say();
   say(`  ${c.bold(c.brightCyan(PRODUCT))} ${c.gray(version)}  ${c.bold('AI project checkup')}`);
-  say(c.gray(`  ${rulesTotal} rules, checked ${checked}  ·  as of ${result.asOf}  ·  ${result.filesScanned} files in ${result.durationMs} ms`));
+  say(c.gray(`  ${rulesTotal} rules, checked ${checked}  ·  as of ${result.asOf}  ·  ${plural(result.filesScanned, 'file')} in ${result.durationMs} ms`));
   say();
 
   if (!quiet) {
@@ -67,16 +67,13 @@ export function renderTerminal(result, ctx) {
           say(`    ${c.gray(wrap(shown, width - 4, '    '))}`);
         }
       }
-      // Several names on one line (a list, a row of a table) are one place to look.
-      const places = grouped ? g.items.filter((x, i, all) => all.findIndex((y) => y.location === x.location) === i) : g.items;
+      const places = groupPlaces(g.items);
       for (const item of places.slice(0, MAX_LOCATIONS)) {
         say(`    ${c.cyan(item.location)}  ${c.gray(item.snippet)}`);
       }
       if (places.length > MAX_LOCATIONS) say(c.gray(`    … and ${places.length - MAX_LOCATIONS} more`));
       if (f.kind !== 'model') say(`    ${wrap(f.message, width - 4, '    ')}`);
-      let fix = f.fix;
-      if (grouped && f.model.to && new Set(g.items.map((x) => x.model.id)).size === 1) fix += ` ${f.model.provider}'s replacement is "${f.model.to}".`;
-      say(`    ${c.green('fix')}   ${wrap(fix, width - 10, '          ')}`);
+      say(`    ${c.green('fix')}   ${wrap(groupFix(g.items), width - 10, '          ')}`);
       if (f.autofix) {
         say(f.autofix.safe
           ? `          ${c.green('⚡ auto-fixable:')} ${c.cyan(`${cmd} --fix`)}`
