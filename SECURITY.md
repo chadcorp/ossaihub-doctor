@@ -1,6 +1,6 @@
 # Security policy
 
-ossaihub-doctor reads your source code and can rewrite it with `--fix`, so a flaw in it matters. Thank you for reporting one privately.
+Repo Doctor reads your source code and can rewrite it with `--fix`, so a flaw in it matters. Thank you for reporting one privately.
 
 ## Report a vulnerability
 

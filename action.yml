@@ -1,4 +1,4 @@
-name: 'ossaihub doctor'
+name: 'OSSAIHub - Repo Doctor'
 description: 'Find retired AI model IDs, removed AI library APIs, leaked keys, compromised packages and telemetry in your repo.'
 author: 'OSS AI Hub'
 branding:
@@ -53,7 +53,7 @@ runs:
       run: |
         set -uo pipefail
         if ! command -v node >/dev/null; then
-          echo "::error::ossaihub-doctor needs Node.js 18.17+. Add actions/setup-node before this step."
+          echo "::error::OSSAIHub - Repo Doctor needs Node.js 18.17+. Add actions/setup-node before this step."
           exit 2
         fi
         doctor=("node" "$GITHUB_ACTION_PATH/bin/ossaihub-doctor.js" "$DOCTOR_PATH")

@@ -8,13 +8,13 @@ import { score as computeScore, badgeMarkdown } from './score.js';
 import { planFixes, applyFixes } from './fix.js';
 import { renderTerminal, renderFixResults } from './report/terminal.js';
 import { renderJson, renderSarif, renderMarkdown } from './report/machine.js';
-import { makeColors, shouldUseColor, todayUTC, parseDay, SEVERITY_RANK, DOCTOR_URL, ruleUrl, daysBetween } from './util.js';
+import { makeColors, shouldUseColor, todayUTC, parseDay, SEVERITY_RANK, DOCTOR_URL, PRODUCT, ruleUrl, daysBetween } from './util.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const VERSION = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8')).version;
 
 const HELP = `
-ossaihub-doctor ${VERSION} — a one-command checkup for AI projects
+${PRODUCT} ${VERSION} — a one-command checkup for AI projects
 
 Finds retired and soon-retired model IDs, removed or deprecated AI library APIs,
 security traps (leaked keys, compromised packages, open Ollama ports) and

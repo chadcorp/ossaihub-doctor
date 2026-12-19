@@ -1,7 +1,7 @@
 // Human-friendly terminal report.
 import { problemKey, counts as countProblems } from '../score.js';
 import { countFixable } from '../fix.js';
-import { plural, DOCTOR_URL, SEVERITY_RANK } from '../util.js';
+import { plural, DOCTOR_URL, PRODUCT, SEVERITY_RANK } from '../util.js';
 
 const MAX_LOCATIONS = 4;
 
@@ -50,7 +50,7 @@ export function renderTerminal(result, ctx) {
   const findings = result.findings;
 
   say();
-  say(`  ${c.bold(c.brightCyan('ossaihub-doctor'))} ${c.gray(version)}  ${c.bold('AI project checkup')}`);
+  say(`  ${c.bold(c.brightCyan(PRODUCT))} ${c.gray(version)}  ${c.bold('AI project checkup')}`);
   say(c.gray(`  ${rulesTotal} rules, checked ${checked}  ·  as of ${result.asOf}  ·  ${result.filesScanned} files in ${result.durationMs} ms`));
   say();
 

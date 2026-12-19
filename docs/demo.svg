@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="758" height="1189" viewBox="0 0 758 1189" role="img" aria-label="ossaihub-doctor terminal output on a demo AI app">
+<svg xmlns="http://www.w3.org/2000/svg" width="758" height="1189" viewBox="0 0 758 1189" role="img" aria-label="OSSAIHub - Repo Doctor terminal output on a demo AI app">
 <style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:14px}</style>
 <rect width="758" height="1189" rx="10" fill="#14161b"/>
 <circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
 <text x="379" y="25" fill="#8b949e" text-anchor="middle" font-size="13">npx ossaihub-doctor</text>
-<text x="38.8" y="78" fill="#a4ffff" font-weight="700" xml:space="preserve">ossaihub-doctor</text>
-<text x="173.2" y="78" fill="#7f8c98" xml:space="preserve">0.1.1</text>
-<text x="232.0" y="78" fill="#e6e6e6" font-weight="700" xml:space="preserve">AI project checkup</text>
-<text x="22.0" y="97" fill="#7f8c98" xml:space="preserve">  91 rules, checked 2026-12-14  ·  as of 2026-12-14  ·  9 files in 27 ms</text>
+<text x="38.8" y="78" fill="#a4ffff" font-weight="700" xml:space="preserve">OSSAIHub - Repo Doctor</text>
+<text x="232.0" y="78" fill="#7f8c98" xml:space="preserve">0.1.1</text>
+<text x="290.8" y="78" fill="#e6e6e6" font-weight="700" xml:space="preserve">AI project checkup</text>
+<text x="22.0" y="97" fill="#7f8c98" xml:space="preserve">  91 rules, checked 2026-12-14  ·  as of 2026-12-14  ·  9 files in 34 ms</text>
 <rect x="38.8" y="121" width="84.0" height="18" fill="#d64545" rx="2"/>
 <text x="38.8" y="135" fill="#ffffff" font-weight="700" xml:space="preserve"> CRITICAL </text>
 <text x="139.6" y="135" fill="#e6e6e6" font-weight="700" xml:space="preserve">A compromised LiteLLM release is pinned</text>

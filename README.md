@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🩺 ossaihub-doctor
+# 🩺 OSSAIHub - Repo Doctor
 
 **Your AI code is rotting while it sits still. Find out what breaks before your users do.**
 
@@ -16,7 +16,7 @@ npx ossaihub-doctor
 
 </div>
 
-![ossaihub-doctor output on a demo AI app: a compromised LiteLLM pin, a shut-down gpt-3.5-turbo call, gpt-4o-mini shutting down in 31 days, and test mocks that silently hit the real API](docs/demo.svg)
+![Repo Doctor output on a demo AI app: a compromised LiteLLM pin, a shut-down gpt-3.5-turbo call, gpt-4o-mini shutting down in 31 days, and test mocks that silently hit the real API](docs/demo.svg)
 
 <sub>Real output on [`examples/rotting-ai-app`](examples/rotting-ai-app), trimmed to fit. [Full output](docs/demo-full.svg).</sub>
 
@@ -29,7 +29,7 @@ AI code breaks without anyone touching it. The code is fine. The world around it
 - **Packages get hijacked.** `litellm` 1.82.7, 1.82.8 and 1.107.0 shipped credential stealers. 1.107.0 runs on every Python start, even if you never import it.
 - **Defaults leak.** `"11434:11434"` puts an unauthenticated Ollama on every interface. `NEXT_PUBLIC_OPENAI_API_KEY` ships your key to every visitor. `respx` mocks no longer intercept openai-python 3.x, so "offline" tests quietly spend real money.
 
-Your tests won't catch most of this, because nothing in your repo changed. ossaihub-doctor reads your code the way a reviewer who follows every changelog would.
+Your tests won't catch most of this, because nothing in your repo changed. Repo Doctor reads your code the way a reviewer who follows every changelog would.
 
 ## Quick start
 
@@ -215,11 +215,11 @@ Each distinct problem lowers the score: a critical one by 35%, an error by 12%, 
 npx ossaihub-doctor --badge
 ```
 
-prints a README badge like [![ossaihub doctor: 100/100](https://img.shields.io/badge/ossaihub_doctor-100%2F100-brightgreen)](https://ossaihub.com/doctor/). It's a snapshot, so re-run it (or use the GitHub Action) to keep it honest.
+prints a README badge like [![OSSAIHub - Repo Doctor: 100/100](https://img.shields.io/badge/OSSAIHub_--_Repo_Doctor-100%2F100-brightgreen)](https://ossaihub.com/doctor/). It's a snapshot, so re-run it (or use the GitHub Action) to keep it honest.
 
 ## Turn off telemetry in one paste
 
-Many AI libraries phone home by default. ossaihub-doctor knows the opt-out switch for the ones it finds:
+Many AI libraries phone home by default. Repo Doctor knows the opt-out switch for the ones it finds:
 
 ```bash
 npx ossaihub-doctor --telemetry-env >> .env
@@ -316,7 +316,7 @@ Comments and docstrings are skipped (a key left in a comment is still reported).
 
 ## Privacy
 
-ossaihub-doctor makes **no network calls** and sends **no telemetry**. It reads files, runs `git ls-files` to respect `.gitignore`, and prints a report. API keys it finds are redacted in every output format.
+Repo Doctor makes **no network calls** and sends **no telemetry**. It reads files, runs `git ls-files` to respect `.gitignore`, and prints a report. API keys it finds are redacted in every output format.
 
 ## How rules work
 
@@ -336,6 +336,6 @@ console.log(score(result.findings).value, result.findings.length);
 
 ## Made by OSS AI Hub
 
-ossaihub-doctor is built and maintained by [OSS AI Hub](https://ossaihub.com), a directory of 2,400+ open-source AI tools with tested [code starters](https://ossaihub.com/code/), a [glossary](https://ossaihub.com/glossary/), a [VRAM calculator](https://ossaihub.com/vram-calculator/) and ["What can I run?"](https://ossaihub.com/what-can-i-run/). The fixes it suggests link to working examples there.
+Repo Doctor is built and maintained by [OSS AI Hub](https://ossaihub.com), a directory of 2,400+ open-source AI tools with tested [code starters](https://ossaihub.com/code/), a [glossary](https://ossaihub.com/glossary/), a [VRAM calculator](https://ossaihub.com/vram-calculator/) and ["What can I run?"](https://ossaihub.com/what-can-i-run/). The fixes it suggests link to working examples there.
 
 MIT licensed.

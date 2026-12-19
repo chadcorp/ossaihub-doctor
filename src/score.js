@@ -56,7 +56,7 @@ export function badgeColor(v) {
 }
 
 export function badgeMarkdown(v) {
-  const label = 'ossaihub_doctor';
+  const label = 'OSSAIHub_--_Repo_Doctor'; // shields.io: "--" is a dash, "_" a space
   const msg = encodeURIComponent(`${v}/100`);
-  return `[![ossaihub doctor: ${v}/100](https://img.shields.io/badge/${label}-${msg}-${badgeColor(v)})](https://ossaihub.com/doctor/)`;
+  return `[![OSSAIHub - Repo Doctor: ${v}/100](https://img.shields.io/badge/${label}-${msg}-${badgeColor(v)})](https://ossaihub.com/doctor/)`;
 }
