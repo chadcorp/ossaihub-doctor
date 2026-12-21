@@ -62,7 +62,7 @@ Every rule names the vendor page or advisory it comes from and the date it was l
 | 2027-01-14 | OpenAI | [`gpt-4o`, `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`](https://ossaihub.com/doctor/openai-gpt-4o-gpt-4-1/) | `gpt-6-luna` |
 | 2027-01-20 | OpenAI | [`gpt-4o-mini-transcribe-2025-03-20`](https://ossaihub.com/doctor/openai-whisper-1-and-transcribe/) | `gpt-transcribe` |
 | 2027-01-20 | OpenAI | [`gpt-realtime`, `gpt-realtime-mini`, `gpt-audio`, `gpt-audio-mini`, `gpt-4o-audio`, `gpt-4o-realtime`, `gpt-4o-mini-realtime`, `gpt-4o-mini-audio`](https://ossaihub.com/doctor/openai-realtime-audio-models/) | `gpt-realtime-2.1`, `gpt-realtime-2.1-mini`, `gpt-audio-1.5` |
-| 2027-01-22 | Anthropic | [`claude-opus-4-5`, `claude-opus-4-5-20251101`](https://ossaihub.com/doctor/anthropic-claude-opus-4-5/) | `claude-opus-5-5` |
+| 2027-01-22 | Anthropic | [`claude-opus-4-5`, `claude-opus-4-5-20251101`](https://ossaihub.com/doctor/anthropic-claude-opus-4-5/) | `claude-opus-5-6` |
 | 2027-02-10 | OpenAI | [`gpt-image-2`, `gpt-image-2-2026-04-21`](https://ossaihub.com/doctor/openai-image-video-models/) | `gpt-image-2.6-sunburst` |
 | 2027-02-26 | OpenAI | [`whisper-1`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `gpt-4o-transcribe-diarize`](https://ossaihub.com/doctor/openai-whisper-1-and-transcribe/) | `gpt-transcribe` |
 | 2027-03-15 | Google | [`gemini-2.5-flash-image`](https://ossaihub.com/doctor/google-image-video-models/) | `gemini-3.1-flash-lite-image` |

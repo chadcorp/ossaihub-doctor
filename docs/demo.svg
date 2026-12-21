@@ -4,9 +4,9 @@
 <circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
 <text x="379" y="25" fill="#8b949e" text-anchor="middle" font-size="13">npx ossaihub-doctor</text>
 <text x="38.8" y="78" fill="#a4ffff" font-weight="700" xml:space="preserve">OSSAIHub - Repo Doctor</text>
-<text x="232.0" y="78" fill="#7f8c98" xml:space="preserve">0.2.0</text>
+<text x="232.0" y="78" fill="#7f8c98" xml:space="preserve">0.2.1</text>
 <text x="290.8" y="78" fill="#e6e6e6" font-weight="700" xml:space="preserve">AI project checkup</text>
-<text x="22.0" y="97" fill="#7f8c98" xml:space="preserve">  91 rules, checked 2026-12-14  ·  as of 2026-12-19  ·  9 files in 95 ms</text>
+<text x="22.0" y="97" fill="#7f8c98" xml:space="preserve">  91 rules, checked 2026-12-14  ·  as of 2026-12-19  ·  9 files in 86 ms</text>
 <rect x="38.8" y="121" width="84.0" height="18" fill="#d64545" rx="2"/>
 <text x="38.8" y="135" fill="#ffffff" font-weight="700" xml:space="preserve"> CRITICAL </text>
 <text x="139.6" y="135" fill="#e6e6e6" font-weight="700" xml:space="preserve">A compromised LiteLLM release is pinned</text>

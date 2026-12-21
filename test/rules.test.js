@@ -92,7 +92,7 @@ function scanAllModels(text, file = 'app.py') {
 
 test('current models are not flagged', () => {
   const current = ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-5.6-terra', 'gpt-oss-120b',
-    'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-sonnet-4-6', 'claude-opus-4-8',
+    'claude-sonnet-5-6', 'claude-opus-5-6', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-sonnet-4-6', 'claude-opus-4-8',
     'claude-haiku-4-5-20251001', 'claude-fable-5-2', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-pro',
     'gemini-3.5-flash-lite', 'gemini-embedding-2', 'text-embedding-3-small', 'text-embedding-3-large', 'text-embedding-ada-002',
     'omni-moderation-latest', 'mistral-large-latest', 'mistral-small-latest', 'gpt-realtime-2.1', 'gpt-transcribe',
