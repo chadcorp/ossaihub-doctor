@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-21)
+
+- Anthropic released Claude Opus 5.6 and Sonnet 5.6 and changed two of its replacement notices. Claude Sonnet 4.5 now points to `claude-sonnet-5-6`, and Claude Opus 4.5 (retires 2027-01-22) points to `claude-opus-5-6`. The advice for Opus 4.5 also names `claude-opus-5-5` for organizations that can't meet the 30-day data retention Opus 5.6 needs. Every other Claude replacement was compared with Anthropic's deprecations page and is unchanged.
+
 ## 0.2.0 (2026-12-19)
 
 First release on npm. The tool was run on the source of 32 popular AI packages (LangChain, LiteLLM, CrewAI, aider, DSPy, Pydantic AI and others) the way a first-time user would run it, and the result was read line by line.

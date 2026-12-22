@@ -1,6 +1,6 @@
 {
   "name": "ossaihub-doctor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "OSSAIHub - Repo Doctor, a one-command checkup for AI projects. Finds retired model IDs, removed AI library APIs, leaked keys, compromised packages and telemetry, then fixes what it can. Offline, zero dependencies.",
   "type": "module",
   "bin": {

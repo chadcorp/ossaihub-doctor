@@ -446,13 +446,13 @@
    "provider": "anthropic",
    "title": "Claude Opus 4.5 retires on 2027-01-22",
    "shutdown": "2027-01-22",
-   "fixNote": "Current Claude models reject temperature, top_p and top_k on API version 2026-10-21 and use adaptive thinking with an effort setting instead of budget_tokens.",
+   "fixNote": "Current Claude models reject temperature, top_p and top_k on API version 2026-10-21 and use adaptive thinking with an effort setting instead of budget_tokens. Claude Opus 5.6 needs 30-day data retention; if your organization can't allow that, Anthropic names claude-opus-5-5 instead.",
    "learn": [
     "/glossary/claude/"
    ],
    "models": {
-    "claude-opus-4-5": "claude-opus-5-5",
-    "claude-opus-4-5-20251101": "claude-opus-5-5"
+    "claude-opus-4-5": "claude-opus-5-6",
+    "claude-opus-4-5-20251101": "claude-opus-5-6"
    }
   },
   {
@@ -460,14 +460,14 @@
    "provider": "anthropic",
    "title": "Claude Sonnet 4.5 retired on 2026-11-30",
    "shutdown": "2026-11-30",
-   "fixNote": "Current Claude models reject temperature, top_p and top_k on API version 2026-10-21 and use adaptive thinking with an effort setting instead of budget_tokens. Sonnet 4.5 is still offered as a deprecated model on Amazon Bedrock (bedrock-runtime).",
+   "fixNote": "Current Claude models reject temperature, top_p and top_k on API version 2026-10-21 and use adaptive thinking with an effort setting instead of budget_tokens. Thinking can't be turned off on Claude Sonnet 5.6. Sonnet 4.5 is still offered as a deprecated model on Amazon Bedrock (bedrock-runtime).",
    "learn": [
     "/glossary/claude-sonnet-4-5/",
     "/glossary/claude/"
    ],
    "models": {
-    "claude-sonnet-4-5": "claude-sonnet-5-5",
-    "claude-sonnet-4-5-20250929": "claude-sonnet-5-5"
+    "claude-sonnet-4-5": "claude-sonnet-5-6",
+    "claude-sonnet-4-5-20250929": "claude-sonnet-5-6"
    }
   },
   {
